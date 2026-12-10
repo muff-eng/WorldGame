@@ -200,12 +200,22 @@ function torsoPart(){const P=new Part();
     P.h('armor',[[s*.3,10.92,-.99],[s*.86,10.92,-.99],[s*.3,9.78,-.99],[s*.86,9.9,-.99],[s*.3,10.92,-1.05],[s*.86,10.92,-1.05],[s*.3,9.78,-1.05],[s*.86,9.9,-1.05]]);
     P.b('armorDk',.42,.035,.03,[s*.58,10.55,-1.06],{c:.005,r:[0,0,s*.5]})}
   P.b('armor',1.24,.42,1.0,[0,9.76,.9],{c:.05});
-  // canopy dome in the bay + cage bars
-  P.s('cockpit',.46,[0,10.02,.9],20);P.g('glass',new THREE.SphereGeometry(.55,28,18),[0,10.02,.9]);
-  P.c('metal',.58,.07,[0,9.99,.9],'y',{seg:28});
-  for(const x of[-.22,.22])P.g('metal',new THREE.TorusGeometry(.56,.035,6,20,Math.PI),[x,10.02,.9],[0,Math.PI/2,0]);
-  // hawk beak, slot, chest details
-  P.h('armor',[[-.42,9.96,1.3],[.42,9.96,1.3],[-.36,9.96,1.75],[.36,9.96,1.75],[0,10.02,1.95],[-.28,9.0,1.55],[.28,9.0,1.55],[0,9.1,2.0],[0,8.0,1.66],[0,8.05,1.58]]);
+  // canopy: elongated capsule dome in the bay + cage bars
+  const EZ=1.32,egg=(r,ws=28,hs=18)=>new THREE.SphereGeometry(r,ws,hs).scale(1,.95,EZ);
+  P.g('cockpit',egg(.46,20,14),[0,10.02,.95]);P.g('glass',egg(.55),[0,10.02,.98]);
+  P.g('metal',new THREE.CylinderGeometry(.59,.59,.07,32).scale(1,1,EZ),[0,9.99,.98]);
+  for(const x of[-.22,.22])P.g('metal',new THREE.TorusGeometry(.555,.035,6,24,Math.PI).rotateY(Math.PI/2).scale(1,.95,EZ),[x,10.02,.98]);
+  // hawk beak: lofted faceted snout with flat crown, chamfered cheeks, centre ridge and blunt rounded tip
+  const BK=[[10.0,1.62,.44,.3],[9.86,2.02,.42,.28],[9.5,2.2,.37,.24],[9.02,2.12,.29,.18],[8.6,1.94,.19,.12],[8.36,1.78,.1,.06]];
+  const sec=([y,f,w,c])=>[[-w,y,1.3],[w,y,1.3],[-w,y,f-c],[w,y,f-c],[-(w-c*.8),y,f],[w-c*.8,y,f],[0,y,f+.05]];
+  for(let i=0;i<BK.length-1;i++)P.h('armor',[...sec(BK[i]),...sec(BK[i+1])]);
+  P.h('armor',[...sec(BK[5]),[0,8.26,1.6],[-.05,8.28,1.68],[.05,8.28,1.68]]);
+  for(let i=1;i<BK.length-1;i++){const[y,f,w,c]=BK[i],[y2,f2]=BK[i+1],L=Math.hypot(y2-y,f2-f),ang=Math.atan2(f-f2,y-y2);
+    P.b('armorDk',.035,L*.95,.03,[0,(y+y2)/2,(f+f2)/2+.045],{c:.005,r:[ang,0,0]})}
+  for(const s of[-1,1]){P.b('dark',.03,.36,.42,[s*.335,9.3,1.66],{c:.008});for(let k=0;k<3;k++)P.b('armor',.04,.04,.44,[s*.34,9.18+k*.12,1.66],{c:.005});
+    // ribbed metal collars flanking the beak root
+    P.c('steel',.12,.34,[s*.5,9.9,1.5],'y',{seg:14});for(let k=0;k<4;k++)P.c('metal',.155,.04,[s*.5,9.76+k*.09,1.5],'y',{seg:14})}
+  P.b('dark',.5,.06,.2,[0,8.95,1.92],{c:.01,r:[-.35,0,0]});
   P.b('dark',.1,1.0,.04,[0,7.3,1.62],{c:.01});
   P.b('metal',.5,.42,.06,[-.95,7.35,1.455],{c:.02,r:[0,-.2,0]});P.b('metal',.3,.18,.05,[-1.1,7.85,1.43],{c:.02,r:[0,-.2,0]});
   P.g('decalChest',new THREE.PlaneGeometry(.62,.62),[.95,7.0,1.448],[0,.2,0]);
