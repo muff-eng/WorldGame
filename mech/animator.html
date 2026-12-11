@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mech Fight Animator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#121418;--panel:#1a1d23;--line:#2a2f37;--txt:#dcd8d0;--mut:#878d97;--acc:#e0603a;--f0:#e2a446;--f1:#e0503a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+#app{display:grid;grid-template:46px 1fr 268px/240px 1fr 284px;height:100vh}
+#top{grid-column:1/4;display:flex;align-items:center;gap:6px;padding:0 10px;background:#0d0f12;border-bottom:1px solid var(--line);user-select:none}
+#top .logo{font-weight:800;letter-spacing:.14em;color:#f0c2a6;margin-right:10px;white-space:nowrap}
+#top .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+#top .grow{flex:1}
+#time{font:600 15px ui-monospace,Menlo,monospace;min-width:120px;text-align:center;color:#fff}
+button{background:#2a2f37;color:var(--txt);border:0;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit;white-space:nowrap}
+button:hover{background:#363c46}button.on{background:var(--acc);color:#fff}button:disabled{opacity:.4;cursor:default}
+button.big{font-size:15px;padding:5px 14px}
+select,input[type=number]{background:#22262d;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:4px;font:inherit}
+input[type=number]{width:62px}
+input[type=range]{accent-color:var(--acc)}
+input[type=checkbox]{accent-color:var(--acc)}
+#left,#right{background:var(--panel);overflow:auto;padding:10px 12px;user-select:none}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
+h3{margin:14px 0 6px;font-size:11px;letter-spacing:.14em;color:var(--mut);text-transform:uppercase}
+h3:first-child{margin-top:2px}
+.card{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;cursor:pointer;background:#1e2128}
+.card.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.card .nm{font-weight:700;display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.card .row2{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--mut)}
+.card select{flex:1;font-size:12px}
+.mv{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.mv button{text-align:left;padding:7px 8px;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.mv button small{display:block;color:var(--mut);font-size:10px}
+.tip{font-size:12px;color:var(--mut);margin-top:10px;line-height:1.5}
+.tip b{color:var(--txt)}
+#view{position:relative;overflow:hidden;background:#000}
+#view canvas{display:block;width:100%;height:100%;outline:none}
+#vbar{position:absolute;top:10px;left:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#vbar button{background:rgba(30,33,40,.9)}#vbar button.on{background:var(--acc)}
+#vbar label{background:rgba(30,33,40,.9);padding:5px 8px;border-radius:6px;font-size:12px}
+#hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(10,12,15,.8);padding:6px 12px;border-radius:20px;font-size:12px;color:#c9c5bd;pointer-events:none;white-space:nowrap}
+#hud{position:absolute;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:28px;pointer-events:none;align-items:flex-start}
+.hp{width:230px}.hp .n{font-weight:800;letter-spacing:.12em;font-size:12px;display:flex;justify-content:space-between;text-shadow:0 1px 2px #000}
+.hp .bar{height:12px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);border-radius:3px;overflow:hidden;margin-top:3px}
+.hp .fill{height:100%;transition:width .12s}
+.hp.r .n{flex-direction:row-reverse}.hp.r .bar{transform:scaleX(-1)}
+.ko{color:#ff4a2a;font-weight:900}
+#pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;font:800 16px system-ui;color:#ffd27a;text-shadow:0 2px 3px #000,0 0 6px #ff4000;transform:translate(-50%,-50%);white-space:nowrap}
+#tl{grid-column:1/4;background:#14161b;border-top:1px solid var(--line);display:flex;flex-direction:column;min-height:0;user-select:none}
+#tlbar{display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mut)}
+#tlbar button{padding:3px 8px}
+#tls{flex:1;overflow:auto;position:relative}
+#tli{position:relative;min-height:100%}
+.trow{display:flex;position:relative}
+.lab{position:sticky;left:0;z-index:4;width:140px;flex:none;background:#181b20;border-right:1px solid var(--line);padding:0 8px;display:flex;align-items:center;font-size:12px;color:var(--mut);gap:6px}
+.lane{position:relative;flex:none;border-bottom:1px solid #20242b;cursor:pointer}
+.ruler .lane{background:#101215}
+.tick{position:absolute;top:0;height:100%;border-left:1px solid #262a31}
+.tick span{position:absolute;left:3px;top:3px;font-size:10px;color:#6c727c}
+.fhead .lab{color:var(--txt);font-weight:700;background:#1d2026}
+.fhead .lane{background:#1a1d22;cursor:default}
+.blk{position:absolute;top:4px;height:28px;border-radius:5px;padding:0 6px;font-size:11px;font-weight:600;color:#111;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;cursor:grab;box-shadow:0 1px 0 rgba(255,255,255,.25) inset}
+.blk.sel{outline:2px solid #fff}
+.blk.bad{background:#444!important;color:#999}
+.blk .h{position:absolute;right:0;top:0;width:8px;height:100%;cursor:ew-resize;background:rgba(0,0,0,.18)}
+.blk .x{margin-left:auto;padding:0 3px;border-radius:3px;opacity:.6}.blk .x:hover{opacity:1;background:rgba(0,0,0,.2)}
+.key{position:absolute;top:5px;width:11px;height:11px;margin-left:-5.5px;transform:rotate(45deg);border:1px solid rgba(0,0,0,.5);cursor:grab}
+.key.sel{outline:2px solid #fff}
+.key.start{transform:none;border-radius:2px;cursor:default}
+.hit{position:absolute;bottom:0;width:2px;height:7px;background:#ff3a22;pointer-events:none}
+#ph{position:absolute;top:0;width:2px;background:#fff;pointer-events:none;z-index:5;box-shadow:0 0 4px #fff}
+#ph::before{content:'';position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:#fff}
+.joints{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.joints button{padding:4px 7px;font-size:11px}
+.grp{font-size:10px;color:var(--mut);margin:6px 0 3px;letter-spacing:.08em;text-transform:uppercase}
+.sl{display:grid;grid-template-columns:44px 1fr 46px;gap:6px;align-items:center;margin:5px 0;font-size:12px}
+.sl input[type=number]{width:46px;padding:2px}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.btns button{font-size:12px;padding:5px 8px}
+.kstate{font-size:12px;margin:4px 0;color:var(--mut)}.kstate b{color:#ffd24a}
+.prop{display:flex;justify-content:space-between;align-items:center;margin:6px 0;font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(5,6,8,.78);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal.hide{display:none}
+.mbox{background:#1b1e24;border:1px solid var(--line);border-radius:12px;padding:22px 26px;width:min(560px,92vw);max-height:90vh;overflow:auto}
+.mbox h2{margin:0 0 6px;color:#f0c2a6;letter-spacing:.08em}
+#drop{border:2px dashed #3a404a;border-radius:10px;padding:26px;text-align:center;margin:14px 0;color:var(--mut);transition:.15s}
+#drop.over{border-color:var(--acc);color:#fff;background:#24201e}
+.slot{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ok{color:#7ad07a}.no{color:#d07a5a}
+.mbox ol{padding-left:20px;line-height:1.7}.mbox kbd{background:#2a2f37;border-radius:4px;padding:1px 6px;font:12px ui-monospace,monospace}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <span class="logo">⚔ MECH FIGHT ANIMATOR</span>
+    <button id="bNew" title="Start an empty fight">New</button>
+    <button id="bDemo" title="Load the example fight">Demo fight</button>
+    <button id="bOpen" title="Open a saved .json project">Open</button>
+    <button id="bSave" title="Save project as .json">Save</button>
+    <span class="sep"></span>
+    <button id="bUndo" title="Undo (Ctrl+Z)">↶</button><button id="bRedo" title="Redo (Ctrl+Shift+Z)">↷</button>
+    <span class="grow"></span>
+    <button id="bStart" class="big" title="Go to start (Home)">⏮</button>
+    <button id="bPlay" class="big" title="Play / pause (Space)">▶</button>
+    <span id="time">0.00 s</span>
+    <select id="rate" title="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <label title="Loop playback"><input type="checkbox" id="loop"> Loop</label>
+    <span class="grow"></span>
+    <button id="bModels" title="Load or replace mech .glb models">Models</button>
+    <button id="bRec" title="Record the whole fight to a .webm video">⏺ Record video</button>
+    <button id="bGlb" title="Export both mechs with the fight baked into one animation clip">Export GLB</button>
+    <button id="bHelp" title="How to use">?</button>
+  </header>
+  <aside id="left"></aside>
+  <main id="view">
+    <div id="vbar">
+      <button id="mPose" class="on" title="Click a body part, then drag the rings to pose it (Q)">✋ Pose</button>
+      <button id="mWalk" title="Click the ground to walk there (W)">👣 Walk to</button>
+      <label id="wspd" style="display:none">Speed <input type="range" id="walkMul" min=".5" max="2.2" step=".1" value="1" style="width:80px;vertical-align:middle"> <span id="walkMulV">1.0×</span></label>
+      <button id="camF" title="Auto camera that frames both fighters (F)">🎥 Fight cam</button>
+    </div>
+    <div id="hud"></div>
+    <div id="pops"></div>
+    <div id="hint"></div>
+  </main>
+  <aside id="right"></aside>
+  <section id="tl">
+    <div id="tlbar">
+      <b style="color:var(--txt)">TIMELINE</b>
+      <label title="After adding a move or walk, jump the playhead to its end so you can chain the next one"><input type="checkbox" id="adv" checked> Auto-advance</label>
+      <span>Zoom</span><button id="zOut">−</button><button id="zIn">+</button>
+      <span>Length</span><input type="number" id="len" min="0" step="1" title="0 = automatic"> <span>s (0 = auto)</span>
+      <span class="grow" style="flex:1"></span>
+      <span>Drag blocks to retime · drag a block's right edge to change speed · <kbd style="background:#2a2f37;padding:0 4px;border-radius:3px">Del</kbd> removes selection</span>
+    </div>
+    <div id="tls"><div id="tli"></div></div>
+  </section>
+</div>
+
+<div id="loader" class="modal hide"><div class="mbox">
+  <h2>Load the mechs</h2>
+  <div style="color:var(--mut)">The animator keeps the models separate. Drop the two <b>.glb</b> files exported from the mech viewers here.</div>
+  <div id="drop">Drop <b>rifleman.glb</b> and <b>crimson_hawk.glb</b> here<br>or <button id="pick" style="margin-top:8px">Choose .glb files…</button></div>
+  <div id="slots"></div>
+  <div class="tip">Tip: put <b>animator.html</b> in the same folder as the .glb files and open it from a web server (GitHub Pages, <code>npx serve</code>, etc.). Then the models load automatically.</div>
+  <div style="text-align:right;margin-top:14px"><button id="ldGo" disabled>Start animating →</button></div>
+</div></div>
+
+<div id="help" class="modal hide"><div class="mbox">
+  <h2>How to choreograph a fight</h2>
+  <ol>
+    <li><b>Pick a fighter</b> (left panel, or press <kbd>1</kbd>/<kbd>2</kbd>).</li>
+    <li><b>Click a move</b> (Machine Guns, Laser, Blade Combo, Jump…). It drops onto that fighter's timeline at the playhead, and the playhead jumps to its end, so you can click move after move to build a combo.</li>
+    <li><b>Walk</b>: press <kbd>W</kbd> and click the ground. The mech walks there from the current time, and its legs animate automatically. Drag the dots on the ground to adjust the route.</li>
+    <li><b>Hits are automatic.</b> When a weapon fires at the opponent and they're in range, they flinch and lose health. A <b>Guard</b> blocks 70% of the damage. A grapple hook pulls the opponent in.</li>
+    <li><b>Pose anything</b>: press <kbd>Q</kbd>, click a body part and drag the colored rings (or use the sliders on the right). A pose key is set at the playhead automatically. Poses layer on top of the moves.</li>
+    <li>Press <kbd>Space</kbd> to watch. When you're done, <b>Record video</b> or <b>Export GLB</b> (both mechs, with the whole fight baked into one clip).</li>
+  </ol>
+  <b>Shortcuts</b>: <kbd>Space</kbd> play · <kbd>Home</kbd> start · <kbd>←</kbd><kbd>→</kbd> step frame (<kbd>Shift</kbd> = 1 s) · <kbd>Del</kbd> delete · <kbd>Ctrl Z</kbd>/<kbd>Ctrl ⇧ Z</kbd> undo/redo · <kbd>K</kbd> key selected joint · <kbd>F</kbd> fight cam · <kbd>Esc</kbd> deselect · <kbd>Alt</kbd> while dragging = no snapping
+  <div style="text-align:right;margin-top:14px"><button id="helpX">Got it</button></div>
+</div></div>
+<input type="file" id="fGlb" accept=".glb" multiple hidden><input type="file" id="fJson" accept=".json" hidden>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {TransformControls} from 'three/addons/controls/TransformControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+/* ================================ helpers ================================= */
+const $=s=>document.querySelector(s),V3=THREE.Vector3,DEG=Math.PI/180,FPS=30,FADE=.2,LABW=140;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
+const sm=(a,b,t)=>{const k=clamp((t-a)/(b-a),0,1);return k*k*(3-2*k)};
+const env=(t,a,b)=>t<0?0:t<a?t/a:Math.max(0,1-(t-a)/(b-a)),trap=(t,a,b,c,d)=>sm(a,b,t)*(1-sm(c,d,t));
+const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
+const steps=(a,b,s)=>{const r=[];for(let t=a;t<b-1e-6;t+=s)r.push(+t.toFixed(3));return r};
+const uid=()=>Math.random().toString(36).slice(2,9),snapF=t=>Math.max(0,Math.round(t*FPS)/FPS);
+const lobT=d=>clamp(d/22,.6,2.5),X=new V3(1,0,0),Y=new V3(0,1,0);
+const COL=['#e2a446','#e0503a'];
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+/* ============================ rig knowledge ================================ */
+// Friendly names / grouping for the joint naming convention both mechs share:
+// Pelvis › TorsoTwist › Arm_L/R (› Elbow) … Pelvis › Hip › Knee › Ankle (L/R)
+const NICE={Pelvis:'Hips',TorsoTwist:'Torso',Arm:'Shoulder',Elbow:'Elbow',Hip:'Thigh',Knee:'Knee',Ankle:'Foot',Barrels:'Gun Barrels',LaserMount:'Laser Cannon',Drum:'Grenade Drum',BladeMount:'Blades',Nozzle:'Flame Nozzle',Cuff:'Rotator Cuff'};
+const niceName=n=>{const m=n.match(/^(.*?)_([LR])$/),b=m?m[1]:n;return(m?(m[2]==='L'?'Left ':'Right '):'')+(NICE[b]||b)};
+const groupOf=n=>/^(Hip|Knee|Ankle)_L$/.test(n)?'Left leg':/^(Hip|Knee|Ankle)_R$/.test(n)?'Right leg':/_L$/.test(n)?'Left arm':/_R$/.test(n)?'Right arm':'Body';
+const GROUPS=['Body','Left arm','Right arm','Left leg','Right leg'];
+const SKIP=/Flash|Beam|Charge|Jet|Pilot|Cable|Emitter|Eject|Louver|Fluke|Tip|Vent|Hook/;
+const FXMAT=/Muzzle_Flash|Flame_Jet|Laser_Core|Laser_Glow/;
+const CLIPMETA={FireMG:['🔫','Machine Guns'],Grapple:['⚓','Grapple Hook'],Aim:['🎯','Aim Guns'],Idle:['👀','Idle Scan'],Flamethrower:['🔥','Flamethrower'],GrenadeLauncher:['💣','Grenade Launcher'],BladeStrike:['⚔️','Blade Combo'],LaserCannon:['✴️','Laser Cannon'],Vent:['♨️','Joint Vent']};
+// attack rules: when (clip-local seconds) each hit happens, damage, reach, aim cone (radians)
+const ATK={FireMG:{hits:steps(.9,3.9,.15),dmg:.8,range:70,cone:.35,kind:'bullet'},Flamethrower:{hits:steps(1.1,4.25,.15),dmg:.8,range:17,cone:.5,kind:'fire'},
+  GrenadeLauncher:{hits:[.9,1.35,1.8,2.25,2.7,3.15],lob:1,dmg:6,range:60,cone:.6,kind:'blast'},BladeStrike:{hits:[.78,1.78,2.62],dmg:9,range:11.5,cone:1,kind:'slash'},
+  LaserCannon:{hits:steps(1.8,5.3,.1),dmg:.6,range:130,cone:.45,kind:'laser'},Grapple:{hits:[1.3],dmg:5,range:85,cone:.3,kind:'grapple',pull:1},
+  Stomp:{hits:[.72],dmg:4,range:13,cone:3.2,kind:'quake'}};
+const KICK={bullet:.25,fire:.15,laser:.18,blast:.9,slash:.85,grapple:.6,quake:.6};
+const VENTS={Vent:{a:.85,b:5.3,emit:{Cuff:[55,[.35,.3,-1]],VentShoulder:[20,[.4,1,-.2]],VentHip:[12,[.6,-.1,-1]],VentKnee:[9,[1,.3,-.4]]}},
+  FireMG:{a:4.75,b:8.5,emit:{Vent_Emitter:[70,[0,.5,-1]]}}};
+// universal moves: additive, built from the shared joint names so they work on any mech using this rig convention
+const PROC={
+  HitReact:{T:.7,icon:'💢',label:'Hit React',f(t,A){const k=env(t,.07,.63)**1.5;A.r('TorsoTwist',-.3*k,.15*k,.05*k);A.r('Pelvis',-.08*k);A.arm(-.35*k,.15*k);A.d(.35*k)}},
+  HeavyHit:{T:1.5,icon:'💥',label:'Heavy Hit',f(t,A){const k=env(t,.09,1.3)**1.3;A.r('TorsoTwist',-.55*k,.35*k,.1*k);A.r('Pelvis',-.15*k);A.arm(-.8*k,.45*k);A.d(.9*k)}},
+  Guard:{T:2,icon:'🛡️',label:'Guard',f(t,A){const k=trap(t,0,.3,1.7,2);A.arm(-1.15*k,-.3*k);A.r('Elbow_L',-.7*k);A.r('Elbow_R',-.7*k);A.r('TorsoTwist',.15*k);A.r('Pelvis',.1*k);A.d(.6*k)}},
+  Crouch:{T:1.6,icon:'⬇️',label:'Crouch',f(t,A){const k=trap(t,0,.35,1.25,1.6);A.r('TorsoTwist',.25*k);A.r('Pelvis',.15*k);A.d(1.5*k)}},
+  Jump:{T:1.9,icon:'⤴️',label:'Jump',ev:[[1.4,'land']],f(t,A){A.d(1.1*trap(t,0,.3,.35,.47)+1.1*trap(t,1.38,1.48,1.55,1.9));
+    if(t>.45&&t<1.4){A.l(7*Math.sin(Math.PI*(t-.45)/.95));A.fr('L');A.fr('R')}const k=trap(t,.45,.65,1.15,1.4);
+    for(const S of'LR'){A.r('Hip_'+S,-.6*k);A.r('Knee_'+S,1.1*k);A.r('Ankle_'+S,-.5*k)}A.arm(-.5*k,.2*k)}},
+  Stomp:{T:1.5,icon:'🦶',label:'Stomp',ev:[[.72,'quake']],f(t,A){const k=trap(t,.1,.55,.62,.72);A.r('Hip_L',-1*k);A.r('Knee_L',1.3*k);A.r('Ankle_L',-.3*k);if(t>.05&&t<.74)A.fr('L');
+    A.d(.5*trap(t,.72,.8,.9,1.25));A.r('TorsoTwist',.18*trap(t,.5,.72,.9,1.3))}},
+  Taunt:{T:2.4,icon:'😤',label:'Taunt',f(t,A){const k=trap(t,0,.35,1.9,2.4);A.r('Arm_R',-2.6*k,0,-.2*k);A.r('Elbow_R',-.4*k);A.r('TorsoTwist',0,.35*Math.sin(2*Math.PI*t/1.2)*k);A.d(.3*Math.abs(Math.sin(2*Math.PI*t/.6))*k)}},
+  Knockdown:{T:3.8,icon:'🤕',label:'Knockdown',ev:[[.85,'thud']],f(t,A){const f=sm(.12,.85,t)*(1-sm(2.5,3.6,t)),b=t>.85&&t<1.25?.08*Math.sin((t-.85)/.4*Math.PI):0;A.t(-1.45*f+b,-1.1);
+    const l=trap(t,.6,1,2.3,3.3),a=trap(t,.05,.5,2.3,3.3);for(const S of'LR'){A.r('Hip_'+S,-.5*l);A.r('Knee_'+S,.7*l)}if(f>.02){A.fr('L');A.fr('R')}A.arm(-1.2*a,.4*a);A.d(.6*trap(t,2.6,3,3.3,3.8))}},
+  Destroyed:{T:3.2,icon:'☠️',label:'Destroyed',hold:1,ev:[[.2,'boom'],[1.1,'boom'],[2.1,'thud']],f(t,A){const d=sm(.2,1,t),f=sm(1,2.1,t);A.d(1.4*d*(1-f*.6));A.r('TorsoTwist',.45*d-.3*f,.25*d);A.arm(.25*d-.9*f,.15*d+.3*f);A.r('Pelvis',.2*d);if(f>.02){A.fr('L');A.fr('R')}for(const S of'LR'){A.r('Hip_'+S,-.5*f);A.r('Knee_'+S,.8*f)}A.t(-1.4*f,-1.1)}},
+};
+const PROC_ORDER=['HitReact','HeavyHit','Guard','Crouch','Jump','Stomp','Taunt','Knockdown','Destroyed'];
+
+/* ================================= scene =================================== */
+const view=$('#view'),renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;view.prepend(renderer.domElement);renderer.domElement.tabIndex=0;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1b1e23);scene.fog=new THREE.Fog(0x1b1e23,110,330);
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55;
+const camera=new THREE.PerspectiveCamera(40,1,.1,800);camera.position.set(0,22,56);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,6,0);orbit.enableDamping=true;orbit.maxPolarAngle=Math.PI*.495;
+const sun=new THREE.DirectionalLight(0xffe2c4,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,near:1,far:140});sun.shadow.bias=-.0005;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
+scene.add(new THREE.HemisphereLight(0xe6e0d8,0x2a1f1a,.5));const rim=new THREE.DirectionalLight(0x8fb4ff,1.1);rim.position.set(-30,20,-40);scene.add(rim);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(320,90),new THREE.MeshStandardMaterial({color:0x2a2d31,roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(160,80,0x3c4148,0x2e3238);grid.position.y=.01;scene.add(grid);
+const arenaRing=new THREE.Mesh(new THREE.RingGeometry(59.6,60,128).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x5a3a2a}));arenaRing.position.y=.02;scene.add(arenaRing);
+const tc=new TransformControls(camera,renderer.domElement);tc.setMode('rotate');tc.setSpace('local');tc.setSize(.85);scene.add(tc.getHelper());
+tc.addEventListener('dragging-changed',e=>{orbit.enabled=!e.value;if(e.value){pause();begin()}else end()});
+
+/* ============================== state ====================================== */
+const FT=[null,null];          // loaded fighters (runtime)
+let P=null,time=0,playing=false,END=10,EV=[],TAB=[null,null],PULL=[[],[]],GRAP=new Map(),PPS=48;
+let selF=0,selJ=null,sel=null,mode='pose',fightCam=false,recorder=null,clipboard=null;
+const D_=fi=>P.fighters[fi];
+function emptyProject(){return{v:1,length:0,fighters:[0,1].map(fi=>({face:'opponent',walk:1,path:[{id:uid(),t:0,x:fi?18:-18,z:0}],blocks:[],pose:{}}))}}
+function demoProject(){const p=emptyProject(),B=(c,t,h)=>({id:uid(),clip:c,t,speed:1,hold:!!h});
+  p.fighters[0].path.push({id:uid(),t:1.6,x:-11,z:0});
+  p.fighters[0].blocks=[B('FireMG',1.8),B('Grapple',17.8),B('Knockdown',25.6),B('Destroyed',36,1)];
+  p.fighters[1].blocks=[B('Guard',2.2),B('GrenadeLauncher',4.6),B('LaserCannon',10.6),B('BladeStrike',24.6),B('Flamethrower',29.6),B('Vent',36.6),B('Taunt',43.6)];
+  p.fighters[1].pose={TorsoTwist:[{t:43.6,r:[0,0,0]},{t:44.4,r:[-12,0,0]}]};return p}
+
+/* ============================ undo / persist =============================== */
+const UNDO=[],REDO=[];let pending=null;
+function begin(){if(pending===null)pending=JSON.stringify(P)}
+function end(){if(pending!==null){const now=JSON.stringify(P);if(pending!==now){UNDO.push(pending);if(UNDO.length>200)UNDO.shift();REDO.length=0}pending=null}save();refresh()}
+const edit=fn=>{begin();fn();end()};
+function undo(){if(!UNDO.length)return;REDO.push(JSON.stringify(P));P=JSON.parse(UNDO.pop());sel=null;save();refresh()}
+function redo(){if(!REDO.length)return;UNDO.push(JSON.stringify(P));P=JSON.parse(REDO.pop());sel=null;save();refresh()}
+function save(){try{localStorage.setItem('mechAnimator.v1',JSON.stringify(P))}catch(e){}}
+function setProject(p){P=p;normalize();UNDO.length=REDO.length=0;sel=null;seek(0);save();refresh()}
+function normalize(){for(const D of P.fighters){D.path.sort((a,b)=>a.t-b.t);D.path[0].t=0;D.blocks.sort((a,b)=>a.t-b.t);
+  for(const j in D.pose){const k=D.pose[j].sort((a,b)=>a.t-b.t);for(let i=k.length-1;i>0;i--)if(Math.abs(k[i].t-k[i-1].t)<1e-4)k.splice(i-1,1);if(!k.length)delete D.pose[j]}}}
+
+/* ============================ model loading ================================ */
+const gltfLoader=new GLTFLoader();
+function prepFighter(gltf){
+  let rig=null;gltf.scene.traverse(o=>{if(!rig&&o.children.some(c=>c.name==='Pelvis'))rig=o});
+  if(!rig)throw new Error('This .glb has no "Pelvis" joint, so it is not a mech rig');
+  const F={name:rig.name,title:rig.name.replace(/([a-z])([A-Z])/g,'$1 $2').toUpperCase(),root:gltf.scene,rig,n:{},rest:new Map(),clips:{},baseQ:new Map(),prevSc:new Map(),active:[]};
+  rig.traverse(o=>{if(o.name&&!F.n[o.name])F.n[o.name]=o;F.rest.set(o,[o.position.clone(),o.quaternion.clone(),o.scale.clone()]);
+    if(o.isMesh){const m=o.material,fx=FXMAT.test(m.name);
+      if(fx)Object.assign(m,{blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
+      if(/Glass/.test(m.name)){m.depthWrite=false;o.renderOrder=2}
+      o.castShadow=!fx&&!/Glass|Emblem|Chevron/.test(m.name);o.receiveShadow=!fx}});
+  for(const c of gltf.animations){const binds=[];for(const tr of c.tracks){const pb=THREE.PropertyBinding.parseTrackName(tr.name),node=F.n[pb.nodeName];
+      if(node)binds.push({node,prop:pb.propertyName,ip:tr.createInterpolant()})}F.clips[c.name]={T:c.duration,binds}}
+  const order=n=>GROUPS.indexOf(groupOf(n))*100+(['Pelvis','TorsoTwist','Arm','Elbow','Hip','Knee','Ankle'].findIndex(p=>n.startsWith(p))+1||50);
+  F.controls=Object.keys(F.n).filter(k=>!SKIP.test(k)&&F.n[k].children.some(c=>/_Geo$/.test(c.name))).sort((a,b)=>order(a)-order(b));
+  F.ctrlSet=new Set(F.controls);
+  rig.updateMatrixWorld(true);const lp=o=>rig.worldToLocal(o.getWorldPosition(new V3()));
+  F.legLen=F.n.Hip_L?lp(F.n.Hip_L).y:5;F.chestY=F.n.TorsoTwist?lp(F.n.TorsoTwist).y+2:7;
+  let amp=.35;const W=F.clips.Walk,hb=W&&W.binds.find(b=>b.node.name==='Hip_L'&&b.prop==='quaternion');
+  if(hb){let mn=9,mx=-9;for(let i=0;i<=40;i++){const v=hb.ip.evaluate(i/40*W.T),a=2*Math.atan2(v[0],v[3]);mn=Math.min(mn,a);mx=Math.max(mx,a)}amp=(mx-mn)/2||amp}
+  F.stride=3.2*F.legLen*Math.sin(amp);F.walkSpeed=W?F.stride/W.T:4;
+  F.emit=[];for(const k in VENTS)for(const nm in VENTS[k].emit)for(const o of Object.values(F.n))if(o.name===nm||o.name.startsWith(nm+'_')&&!/_Geo$/.test(o.name)&&!o.isMesh){
+    const [rate,d]=VENTS[k].emit[nm],s=/_R$/.test(o.name)?-1:1;F.emit.push({clip:k,node:o,rate,dir:new V3(d[0]*s,d[1],d[2]).normalize()})}
+  F.flashes=Object.values(F.n).filter(o=>/^(MuzzleFlash|GLFlash)_/.test(o.name));
+  F.box=new THREE.Group();F.tp=new THREE.Group();F.to=new THREE.Group();F.box.add(F.tp);F.tp.add(F.to);F.to.add(gltf.scene);
+  return F}
+function slotFor(F){return /hawk/i.test(F.name)?1:/rifle/i.test(F.name)?0:(FT[0]?1:0)}
+function install(F){const s=slotFor(F);if(FT[s])scene.remove(FT[s].box);FT[s]=F;scene.add(F.box);if(selJ&&!F.ctrlSet.has(selJ))selJ=null}
+async function loadFiles(files){for(const f of files){if(!/\.glb$/i.test(f.name))continue;
+  try{install(prepFighter(await gltfLoader.parseAsync(await f.arrayBuffer(),'')))}catch(e){alert(f.name+': '+e.message)}}renderSlots();if(P)refresh()}
+function renderSlots(){$('#slots').innerHTML=['Rifleman','Crimson Hawk'].map((n,i)=>`<div class="slot"><span>Fighter ${i+1}: ${n}</span>${FT[i]?`<span class="ok">✔ ${FT[i].title}</span>`:'<span class="no">not loaded</span>'}</div>`).join('');
+  $('#ldGo').disabled=!FT[0]&&!FT[1];$('#ldGo').textContent=FT[0]&&FT[1]?'Start animating →':'Continue with one mech →'}
+
+/* ============================ timeline maths =============================== */
+const clipT=(fi,c)=>FT[fi]?.clips[c]?.T??PROC[c]?.T??0;
+function contentEnd(){let e=0;P.fighters.forEach((D,fi)=>{for(const b of D.blocks)e=Math.max(e,b.t+(clipT(fi,b.clip)||1)/b.speed);
+  for(const k of D.path)e=Math.max(e,k.t);for(const j in D.pose)for(const k of D.pose[j])e=Math.max(e,k.t)});return e}
+function basePos(fi,t){const k=D_(fi).path;if(t<=k[0].t)return[k[0].x,k[0].z];
+  for(let i=1;i<k.length;i++)if(t<=k[i].t){const a=k[i-1],b=k[i],u=sm(0,1,(t-a.t)/Math.max(1e-6,b.t-a.t));return[lerp(a.x,b.x,u),lerp(a.z,b.z,u)]}
+  const l=k[k.length-1];return[l.x,l.z]}
+const pullAt=(fi,t)=>PULL[fi].reduce((a,p)=>{const k=sm(p.t0,p.t1,t);a[0]+=p.dx*k;a[1]+=p.dz*k;return a},[0,0]);
+const posAt=(fi,t)=>{const b=basePos(fi,t),p=pullAt(fi,t);return[b[0]+p[0],b[1]+p[1]]};
+const startHeading=fi=>{const o=1-fi;if(FT[o]){const a=basePos(fi,0),b=basePos(o,0);return Math.atan2(b[0]-a[0],b[1]-a[1])}return fi?-Math.PI/2:Math.PI/2};
+function headingLive(fi,t){const o=1-fi;if(D_(fi).face==='opponent'&&FT[o]){const a=posAt(fi,t),b=posAt(o,t);return Math.atan2(b[0]-a[0],b[1]-a[1])}
+  for(let u=t;u>0;u-=1/FPS){const a=basePos(fi,u-1/FPS),b=basePos(fi,u);if(Math.hypot(b[0]-a[0],b[1]-a[1])*FPS>.3)return Math.atan2(b[0]-a[0],b[1]-a[1])}return startHeading(fi)}
+function tab(fi,t){const T=TAB[fi],i=clamp(t*FPS,0,T.n-1),a=Math.floor(i),b=Math.min(a+1,T.n-1),f=i-a;
+  return{x:lerp(T.x[a],T.x[b],f),z:lerp(T.z[a],T.z[b],f),h:T.h[a]+angDiff(T.h[b],T.h[a])*f,s:lerp(T.s[a],T.s[b],f),spd:lerp(T.spd[a],T.spd[b],f)}}
+function rebuild(){
+  END=P.length>0?P.length:Math.max(8,contentEnd()+1.5);EV=[];GRAP.clear();PULL=[[],[]];
+  const live=[0,1].filter(i=>FT[i]);
+  // grapples first: they move the opponent, which changes every later hit test
+  const gr=[];for(const fi of live)for(const b of D_(fi).blocks)if(b.clip==='Grapple'&&FT[fi].clips.Grapple)gr.push([fi,b]);gr.sort((a,b)=>a[1].t-b[1].t);
+  for(const[fi,b]of gr){const o=1-fi;if(!FT[o]){GRAP.set(b.id,false);continue}const tl=b.t+1.3/b.speed,A=posAt(fi,tl),B=posAt(o,tl),dx=B[0]-A[0],dz=B[1]-A[1],dist=Math.hypot(dx,dz);
+    const ok=dist<ATK.Grapple.range&&Math.abs(angDiff(Math.atan2(dx,dz),headingLive(fi,tl)))<ATK.Grapple.cone;GRAP.set(b.id,ok);
+    if(ok&&dist>9.5){const m=(dist-9)/dist;PULL[o].push({t0:b.t+2/b.speed,t1:b.t+5/b.speed,dx:-dx*m,dz:-dz*m})}}
+  const n=Math.ceil((END+3)*FPS)+1;
+  for(const fi of live){const T=TAB[fi]={n,x:new Float32Array(n),z:new Float32Array(n),h:new Float32Array(n),s:new Float32Array(n),spd:new Float32Array(n)};
+    for(let i=0;i<n;i++){const p=posAt(fi,i/FPS);T.x[i]=p[0];T.z[i]=p[1]}}
+  for(const fi of live){const T=TAB[fi],o=1-fi,opp=D_(fi).face==='opponent'&&FT[o];let h=startHeading(fi),s=0,pb=basePos(fi,0);
+    for(let i=0;i<n;i++){const b=basePos(fi,i/FPS),vx=b[0]-pb[0],vz=b[1]-pb[1],ds=Math.hypot(vx,vz),sp=ds*FPS;
+      if(opp)h=Math.atan2(TAB[o].x[i]-T.x[i],TAB[o].z[i]-T.z[i]);else if(sp>.3)h=Math.atan2(vx,vz);
+      if(i)s+=ds*(vx*Math.sin(h)+vz*Math.cos(h)<-.2*ds?-1:1);T.h[i]=h;T.s[i]=s;T.spd[i]=sp;pb=b}}
+  for(const fi of live){const o=1-fi;if(!FT[o])continue;
+    for(const b of D_(fi).blocks){const a=ATK[b.clip];if(!a||!clipT(fi,b.clip)||(a.pull&&!GRAP.get(b.id)))continue;
+      for(const h of a.hits){const tf=b.t+h/b.speed,A=tab(fi,tf),B=tab(o,tf),dx=B.x-A.x,dz=B.z-A.z,dist=Math.hypot(dx,dz);
+        if(dist>a.range||Math.abs(angDiff(Math.atan2(dx,dz),A.h))>a.cone)continue;const te=a.lob?tf+lobT(dist):tf;
+        const guard=D_(o).blocks.some(g=>g.clip==='Guard'&&te>=g.t&&te<=g.t+PROC.Guard.T/g.speed);
+        EV.push({t:te,from:fi,to:o,dmg:a.dmg*(guard?.3:1),kind:a.kind,guard})}}}
+  EV.sort((a,b)=>a.t-b.t)}
+const hpAt=(fi,t)=>Math.max(0,100-EV.reduce((s,e)=>e.to===fi&&e.t<=t?s+e.dmg:s,0));
+function poseAt(k,t){if(t<=k[0].t)return k[0].r;const l=k[k.length-1];if(t>=l.t)return l.r;
+  for(let i=1;i<k.length;i++)if(t<=k[i].t){const a=k[i-1],b=k[i],u=sm(0,1,(t-a.t)/(b.t-a.t));return a.r.map((v,j)=>lerp(v,b.r[j],u))}}
+
+/* ============================ pose evaluation ============================== */
+const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new V3(),_v2=new V3();
+function applyClip(c,lt,w){lt=clamp(lt,0,c.T);for(const b of c.binds){const v=b.ip.evaluate(lt),o=b.node;
+  if(b.prop==='quaternion'){_q.fromArray(v);w>=.999?o.quaternion.copy(_q):o.quaternion.slerp(_q,w)}
+  else if(b.prop==='position'){_v.fromArray(v);w>=.999?o.position.copy(_v):o.position.lerp(_v,w)}
+  else if(b.prop==='scale'){_v.fromArray(v);w>=.999?o.scale.copy(_v):o.scale.lerp(_v,w)}}}
+function mkAdd(F){return{F,w:1,rot:new Map(),drop:0,lift:0,tilt:0,pz:0,free:{L:0,R:0},
+  r(n,x=0,y=0,z=0){const o=this.F.n[n];if(!o)return;let a=this.rot.get(o);if(!a)this.rot.set(o,a=[0,0,0]);a[0]+=x*this.w;a[1]+=y*this.w;a[2]+=z*this.w},
+  arm(x,zo){this.r('Arm_L',x,0,zo);this.r('Arm_R',x,0,-zo)},d(v){this.drop+=v*this.w},l(v){this.lift+=v*this.w},t(v,pz){this.tilt+=v*this.w;this.pz=pz},fr(S){if(this.w>.4)this.free[S]=1}}}
+// 2-bone leg IK in the rig's side plane: puts the ankle back on its target, foot keeps its angle
+function legIK(F,S,tg){const H=F.n['Hip_'+S],K=F.n['Knee_'+S],A=F.n['Ankle_'+S];if(!H||!K||!A)return;
+  const lp=o=>F.rig.worldToLocal(o.getWorldPosition(new V3())),h=lp(H),k=lp(K),a=lp(A),ang=(y,z)=>Math.atan2(-z,-y);
+  const L1=Math.hypot(k.y-h.y,k.z-h.z),L2=Math.hypot(a.y-k.y,a.z-k.z),dy=tg.y-h.y,dz=tg.z-h.z,D=clamp(Math.hypot(dy,dz),Math.abs(L1-L2)+1e-3,L1+L2-1e-3),pd=ang(dy,dz);
+  const b=Math.acos(clamp((L1*L1+D*D-L2*L2)/(2*L1*D),-1,1)),g=Math.acos(clamp((L2*L2+D*D-L1*L1)/(2*L2*D),-1,1));
+  const d1=pd-b-ang(k.y-h.y,k.z-h.z),d2=pd+g-(ang(a.y-k.y,a.z-k.z)+d1);
+  H.quaternion.premultiply(_q.setFromAxisAngle(X,d1));K.quaternion.premultiply(_q.setFromAxisAngle(X,d2));A.quaternion.premultiply(_q.setFromAxisAngle(X,-(d1+d2)))}
+function evalFighter(fi,t){const F=FT[fi];if(!F)return;const D=D_(fi),st=tab(fi,t),o=1-fi,O=FT[o];
+  for(const[n,r]of F.rest){n.position.copy(r[0]);n.quaternion.copy(r[1]);n.scale.copy(r[2])}
+  const W=F.clips.Walk;if(W){const w=clamp(st.spd/(.3*F.walkSpeed),0,1);if(w>.001){const ph=st.s/F.stride;applyClip(W,(ph-Math.floor(ph))*W.T,w)}}
+  const A=mkAdd(F);F.active=[];
+  for(const b of D.blocks){const T=clipT(fi,b.clip);if(!T||t<b.t)continue;const len=T/b.speed,e=b.t+len,f=Math.min(FADE,len/4);let lt,w;
+    if(t<=e){lt=(t-b.t)*b.speed;w=Math.min(1,(t-b.t)/f,b.hold?1:(e-t)/f)}else if(b.hold){lt=T;w=1}else continue;
+    F.active.push([b,lt,w]);if(F.clips[b.clip])applyClip(F.clips[b.clip],lt,w);else{A.w=w;PROC[b.clip].f(lt,A)}}
+  let k=0;for(const e of EV){if(e.t>t)break;if(e.to===fi&&t-e.t<.8)k+=KICK[e.kind]*Math.exp(-(t-e.t)/.14)*(e.guard?.4:1)}
+  if(k>.001){k=Math.min(k,1.1);A.w=1;A.r('TorsoTwist',-.3*k,.1*k);A.r('Pelvis',-.06*k);A.d(.3*k)}
+  for(const[n,a]of A.rot)n.quaternion.multiply(_q.setFromEuler(_e.set(a[0],a[1],a[2])));
+  for(const j of F.controls){let q=F.baseQ.get(j);if(!q)F.baseQ.set(j,q=new THREE.Quaternion());q.copy(F.n[j].quaternion)}
+  for(const j in D.pose){const n=F.n[j];if(!n)continue;const r=poseAt(D.pose[j],t);n.quaternion.multiply(_q.setFromEuler(_e.set(r[0]*DEG,r[1]*DEG,r[2]*DEG)))}
+  F.box.position.set(st.x,A.lift,st.z);F.box.rotation.y=st.h;F.tp.position.set(0,0,A.pz);F.tp.rotation.x=A.tilt;F.to.position.set(0,0,-A.pz);
+  if(A.drop>.001&&F.n.Pelvis){F.box.updateMatrixWorld(true);const lock={};for(const S of'LR')if(!A.free[S]&&F.n['Ankle_'+S])lock[S]=F.rig.worldToLocal(F.n['Ankle_'+S].getWorldPosition(new V3()));
+    F.n.Pelvis.position.y-=A.drop;F.box.updateMatrixWorld(true);for(const S in lock)legIK(F,S,lock[S])}
+  const chest=O&&TAB[o]?(()=>{const s=tab(o,t);return new V3(s.x,O.chestY,s.z)})():null;F.beamEnd=null;
+  if(chest){F.box.updateMatrixWorld(true);
+    if(F.active.some(([b])=>b.clip==='Grapple'||b.clip==='FireMG'))for(const S of'LR'){const a=F.n['Arm_'+S];if(!a)continue;  // auto-aim guns / hook at the opponent's chest
+      const ang=2*Math.atan2(a.quaternion.x,a.quaternion.w),rw=clamp(-ang/1.4,0,1);if(rw<=0)continue;const p=a.getWorldPosition(_v);
+      a.quaternion.multiply(_q.setFromAxisAngle(X,Math.atan2(p.y-chest.y,Math.hypot(chest.x-p.x,chest.z-p.z))*rw))}
+    const g=F.active.find(([b])=>b.clip==='Grapple'&&GRAP.get(b.id));
+    if(g){F.box.updateMatrixWorld(true);const lt=g[1];for(const S of'LR'){const h=F.n['Hook_'+S],c=F.n['Cable_'+S];if(!h||!c)continue;
+      const r0=F.rest.get(h)[0],d=r0.y-h.position.y;if(d<.01)continue;const dc=Math.max(1,c.getWorldPosition(_v).distanceTo(chest)-1.4);
+      const d2=lt<1.3?d/75*dc:lt<5.25?dc:d/18*dc;h.position.y=r0.y-d2;c.scale.y=Math.max(d2,.001)}}}
+  const lb=F.n.LaserBeam;if(lb&&lb.scale.y>1){F.box.updateMatrixWorld(true);const p=lb.getWorldPosition(new V3()),d=Y.clone().applyQuaternion(lb.getWorldQuaternion(_q)).normalize();
+    let L=d.y<-.01?Math.min(200,-p.y/d.y):200;if(chest){const tcv=chest.clone().sub(p),al=tcv.dot(d);if(al>0&&tcv.addScaledVector(d,-al).length()<2.8)L=Math.min(L,al)}
+    lb.scale.y=L;F.beamEnd=p.addScaledVector(d,L)}}
+function evalAll(t){for(let i=0;i<2;i++)evalFighter(i,t);for(const F of FT)if(F)F.box.updateMatrixWorld(true)}
+
+/* ================================ viewer FX ================================ */
+const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);
+  r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+const parts=[],pool=[],tracers=[],grenades=[],rings=[],FXL=new THREE.PointLight(0xff8a3a,0,60,2);scene.add(FXL);let shake=0;
+const rnd=(a,b)=>a+Math.random()*(b-a),rv=k=>new V3(rnd(-k,k),rnd(-k,k),rnd(-k,k));
+function puff(o){const s=pool.pop()||new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,transparent:true,depthWrite:false}));const m=s.material;
+  m.blending=o.add?THREE.AdditiveBlending:THREE.NormalBlending;m.rotation=Math.random()*6.28;m.color.set(o.c0??0xffffff);s.position.copy(o.pos);s.scale.setScalar(o.s0);scene.add(s);
+  parts.push({s,v:o.vel.clone(),age:0,life:o.life,s0:o.s0,s1:o.s1,op:o.op??.6,g:o.g??0,drag:o.drag??.6,c0:new THREE.Color(o.c0??0xffffff),c1:o.c1!=null?new THREE.Color(o.c1):null})}
+const fire=(pos,vel,life,s0,s1,op=.45)=>puff({pos,vel,life,s0,s1,op,c0:0xffd890,c1:0xd82404,add:true,g:3});
+const smoke=(pos,vel,life,s0,s1,op=.4,c0=0x2c2724,c1=0x6a645c)=>puff({pos,vel,life,s0,s1,op,c0,c1,g:1.2,drag:.7});
+const sparks=(p,n,col=0xffc070,sp=14)=>{for(let i=0;i<n;i++)puff({pos:p.clone(),vel:rv(sp).add(new V3(0,sp*.4,0)),life:rnd(.25,.6),s0:.3,s1:.05,op:1,c0:col,add:true,g:-22,drag:.3})};
+const ringGeo=new THREE.RingGeometry(.85,1,48).rotateX(-Math.PI/2);
+function shock(p,r1,life=.5,col=0xffd8a0){const m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.position.set(p.x,.12,p.z);scene.add(m);rings.push({m,r1,life,age:0})}
+function boom(p,big=1){FXL.position.copy(p).setY(3);FXL.intensity=9000*big;shake=Math.min(1.6,shake+.8*big);shock(p,14*big);
+  for(let i=0;i<20*big;i++)fire(p.clone().add(rv(1)).setY(rnd(.5,2+p.y)),new V3(rnd(-9,9),rnd(3,12),rnd(-9,9)),rnd(.5,.9),rnd(1.5,2.5),rnd(6,10),.8);
+  for(let i=0;i<14*big;i++)smoke(p.clone().add(rv(1.5)).setY(rnd(.5,3+p.y)),new V3(rnd(-3,3),rnd(2,6),rnd(-3,3)),rnd(2.5,4.5),rnd(3,5),rnd(10,16),.45);sparks(p.clone().setY(Math.max(.5,p.y)),24)}
+function dust(p,r=10){shock(p,r,.6,0xc8b8a0);shake=Math.min(1.5,shake+.5);for(let i=0;i<22;i++)smoke(p.clone().add(new V3(rnd(-2,2),.4,rnd(-2,2))),new V3(rnd(-8,8),rnd(1,4),rnd(-8,8)),rnd(1.2,2.2),1.5,rnd(5,8),.4,0x6e6152,0x8a7e70)}
+const trGeo=new THREE.BoxGeometry(.13,.13,5),trMat=new THREE.MeshBasicMaterial({color:0xffd27a,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false});
+const gGeo=new THREE.CylinderGeometry(.16,.16,.45,10),gMat=new THREE.MeshStandardMaterial({color:0x4b5332,roughness:.6,metalness:.4});
+function chestOf(fi,t){const F=FT[fi];if(!F||!TAB[fi])return null;const s=tab(fi,t);return new V3(s.x,F.chestY,s.z)}
+function inCone(fi,t,a){const o=1-fi;if(!FT[o])return false;const A=tab(fi,t),B=tab(o,t),dx=B.x-A.x,dz=B.z-A.z;return Math.hypot(dx,dz)<a.range&&Math.abs(angDiff(Math.atan2(dx,dz),A.h))<a.cone}
+function onFlash(fi,n,t){const F=FT[fi],o=1-fi,p=n.getWorldPosition(new V3());FXL.position.copy(p);FXL.intensity=Math.max(FXL.intensity,1500);
+  if(/^MuzzleFlash/.test(n.name)){const tgt=inCone(fi,t,ATK.FireMG)?chestOf(o,t).add(rv(.8)):null;
+    const d=tgt?tgt.clone().sub(p).normalize():Y.clone().negate().applyQuaternion(n.getWorldQuaternion(_q));const L=tgt?tgt.distanceTo(p):120;
+    const m=new THREE.Mesh(trGeo,trMat);m.position.copy(p);m.quaternion.setFromUnitVectors(new V3(0,0,1),d);scene.add(m);tracers.push({m,d,L,go:0,hit:!!tgt})}
+  else{const A=tab(fi,t);let tp,tau;if(inCone(fi,t,ATK.GrenadeLauncher)){const B=tab(o,t);tau=lobT(Math.hypot(B.x-A.x,B.z-A.z));const C=tab(o,t+tau);tp=new V3(C.x,0,C.z).add(new V3(rnd(-1,1),0,rnd(-1,1)))}
+    else{tau=1.6;tp=new V3(A.x+Math.sin(A.h)*34,0,A.z+Math.cos(A.h)*34)}
+    const v=tp.clone().sub(p).divideScalar(tau);v.y+=4.9*tau;const m=new THREE.Mesh(gGeo,gMat);m.position.copy(p);m.castShadow=true;scene.add(m);grenades.push({m,v,age:0,tau,tp});
+    for(let i=0;i<6;i++)smoke(p.clone(),v.clone().normalize().multiplyScalar(rnd(2,5)).add(rv(1)),rnd(1,1.6),.6,rnd(2.5,3.5),.3,0x8a847c,0xa09a92)}}
+function fxStep(t0,t1,dt){
+  for(let fi=0;fi<2;fi++){const F=FT[fi];if(!F)continue;
+    for(const n of F.flashes){const sc=n.scale.x,pv=F.prevSc.get(n)??0;if(sc>.5&&pv<=.5)onFlash(fi,n,t1);F.prevSc.set(n,sc)}
+    const j=F.n.FlameJet_R;if(j&&j.scale.x>.3){const p=j.getWorldPosition(new V3()),d=Y.clone().negate().applyQuaternion(j.getWorldQuaternion(_q));FXL.position.copy(p);FXL.intensity=Math.max(FXL.intensity,1200);
+      for(let i=0,c=Math.floor(130*dt+Math.random());i<c;i++)fire(p.clone().addScaledVector(d,rnd(0,1.5)),d.clone().add(rv(.07)).normalize().multiplyScalar(rnd(20,26)),rnd(.5,.8),rnd(.25,.5),rnd(3,4.6),.42)}
+    if(F.beamEnd){const g=F.beamEnd;FXL.position.copy(g).setY(Math.max(1,g.y));FXL.intensity=Math.max(FXL.intensity,3500);shake=Math.max(shake,.12);
+      puff({pos:g.clone(),vel:new V3(0,2,0),life:.12,s0:4,s1:2.5,op:1,c0:0xffd0b0,add:true});if(Math.random()<.8)sparks(g.clone(),3,0xffb060,12);
+      if(Math.random()<.4)smoke(g.clone().setY(g.y+1),new V3(rnd(-1,1),rnd(3,6),rnd(-1,1)),rnd(2,3),2,rnd(6,9),.3)}
+    for(const em of F.emit){const a=F.active.find(([b,lt])=>b.clip===em.clip&&lt>VENTS[em.clip].a&&lt<VENTS[em.clip].b);if(!a)continue;
+      const k=1-clamp((a[1]-VENTS[em.clip].a-.6)/4,0,.8),c=Math.floor(em.rate*k*dt+Math.random()),p=em.node.getWorldPosition(new V3()),q=em.node.getWorldQuaternion(new THREE.Quaternion());
+      for(let i=0;i<c;i++)puff({pos:p.clone().add(rv(.15)),vel:em.dir.clone().add(rv(.35)).normalize().applyQuaternion(q).multiplyScalar(rnd(6,10)),life:rnd(1.8,3),s0:.5,s1:rnd(3,4.5),op:.28,g:2.4,drag:.95,c0:0xeef2f6})}
+    for(const b of D_(fi).blocks){const pr=PROC[b.clip];if(!pr)continue;
+      for(const[lt,kind]of pr.ev||[]){const te=b.t+lt/b.speed;if(te>t0&&te<=t1){const p=new V3(F.box.position.x,0,F.box.position.z);
+        if(kind==='boom')boom(chestOf(fi,t1)||p,1.2);else if(kind==='quake')dust(p,16);else dust(p,10)}}
+      if(b.clip==='Destroyed'&&t1>b.t+1.1/b.speed&&Math.random()<dt*14){const c=F.n.TorsoTwist.getWorldPosition(new V3());smoke(c.add(rv(1)),new V3(rnd(-1,1),rnd(3,5),rnd(-1,1)),rnd(3,5),2,rnd(8,12),.45,0x1c1a18,0x3a3632);if(Math.random()<.3)fire(c.clone(),new V3(0,4,0),.6,1,3,.6)}}}
+  for(const e of EV)if(e.t>t0&&e.t<=t1){const c=chestOf(e.to,e.t);if(!c)continue;c.add(rv(1.2));
+    sparks(c,e.kind==='blast'||e.kind==='slash'?24:5,e.kind==='laser'?0xff6040:e.kind==='slash'?0xcfe6ff:0xffc070);if(e.kind==='slash'){shake=Math.min(1.4,shake+.5)}
+    if(e.dmg>=3)popup(c,(e.guard?'🛡 ':'')+'-'+Math.round(e.dmg),true);else{POP[e.to].a+=e.dmg;POP[e.to].g=e.guard}}
+  for(let fi=0;fi<2;fi++){const q=POP[fi];if(q.a>0&&(t1-q.t>.45||q.a>=4)){const c=chestOf(fi,t1);if(c)popup(c.add(rv(.8)),(q.g?'🛡 ':'')+'-'+(q.a<1?q.a.toFixed(1):Math.round(q.a)),false);q.a=0;q.t=t1}}}
+const POP=[{a:0,t:0},{a:0,t:0}];
+function fxUpdate(dt){
+  for(let i=tracers.length-1;i>=0;i--){const r=tracers[i];r.go+=330*dt;r.m.position.addScaledVector(r.d,330*dt);if(r.go>=r.L){if(r.hit)sparks(r.m.position,2);scene.remove(r.m);tracers.splice(i,1)}}
+  for(let i=grenades.length-1;i>=0;i--){const g=grenades[i];g.age+=dt;g.v.y-=9.8*dt;g.m.position.addScaledVector(g.v,dt);g.m.quaternion.setFromUnitVectors(Y,g.v.clone().normalize());
+    if(Math.random()<.7)smoke(g.m.position.clone(),new V3(0,.5,0),.8,.4,1.3,.25,0x9a948c,0xb0aaa2);if(g.age>=g.tau||g.m.position.y<0){boom(g.tp,.8);scene.remove(g.m);grenades.splice(i,1)}}
+  for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.age+=dt;const k=r.age/r.life;r.m.scale.setScalar(1+r.r1*Math.sqrt(k));r.m.material.opacity=.8*(1-k);if(k>=1){scene.remove(r.m);r.m.material.dispose();rings.splice(i,1)}}
+  FXL.intensity*=Math.exp(-dt*12);
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.age+=dt;if(p.age>p.life){scene.remove(p.s);pool.push(p.s);parts.splice(i,1);continue}
+    const k=p.age/p.life;p.v.multiplyScalar(Math.exp(-p.drag*dt));p.v.y+=p.g*dt;p.s.position.addScaledVector(p.v,dt);if(p.s.position.y<.2){p.s.position.y=.2;p.v.y=Math.abs(p.v.y)*.2}
+    p.s.scale.setScalar(p.s0+(p.s1-p.s0)*Math.sqrt(k));if(p.c1)p.s.material.color.lerpColors(p.c0,p.c1,Math.min(1,k*1.6));p.s.material.opacity=p.op*Math.min(1,p.age/.06)*(1-k)**1.3}
+  for(const el of [...$('#pops').children]){el._a=(el._a||0)+dt;el._y-=28*dt;el.style.top=el._y+'px';el.style.opacity=1-el._a;if(el._a>1)el.remove()}}
+function clearFX(){for(const p of parts){scene.remove(p.s);pool.push(p.s)}parts.length=0;for(const a of[tracers,grenades])for(const r of a.splice(0))scene.remove(r.m);
+  for(const r of rings.splice(0)){scene.remove(r.m);r.m.material.dispose()}$('#pops').innerHTML='';for(const q of POP){q.a=0;q.t=-1};for(const F of FT)if(F)F.prevSc.clear();shake=0}
+function popup(p,txt,big){const v=p.clone().project(camera);if(v.z>1)return;const el=document.createElement('div');el.className='pop';el.textContent=txt;if(big)el.style.fontSize='22px';
+  el._y=(1-v.y)/2*view.clientHeight;el.style.left=(v.x+1)/2*view.clientWidth+'px';el.style.top=el._y+'px';$('#pops').appendChild(el)}
+
+/* ============================ path visuals ================================= */
+const pathObjs=[];const dotGeo=new THREE.CylinderGeometry(.7,.7,.15,20),selRing=new THREE.Mesh(new THREE.RingGeometry(4.2,4.8,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false}));selRing.position.y=.04;scene.add(selRing);
+function updatePaths(){for(const o of pathObjs.splice(0))scene.remove(o);
+  for(let fi=0;fi<2;fi++){if(!FT[fi]||!TAB[fi])continue;const T=TAB[fi],pts=[];for(let i=0;i<T.n;i+=3)pts.push(new V3(T.x[i],.08,T.z[i]));
+    const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:COL[fi],transparent:true,opacity:.55}));scene.add(l);pathObjs.push(l);
+    for(const k of D_(fi).path){const pl=pullAt(fi,k.t),m=new THREE.Mesh(dotGeo,new THREE.MeshBasicMaterial({color:COL[fi]}));m.position.set(k.x+pl[0],.1,k.z+pl[1]);m.userData={fi,key:k};scene.add(m);pathObjs.push(m)}}}
+
+/* ============================ playback ===================================== */
+function seek(t){time=clamp(t,0,600);clearFX()}
+function play(){if(!FT[0]&&!FT[1])return;if(time>=END-1e-3)seek(0);playing=true;$('#bPlay').textContent='⏸'}
+function pause(){playing=false;$('#bPlay').textContent='▶'}
+const togglePlay=()=>playing?pause():play();
+
+/* ============================ timeline UI ================================== */
+const tli=$('#tli'),tls=$('#tls');
+function clipLabel(c){const m=CLIPMETA[c]||(PROC[c]?[PROC[c].icon,PROC[c].label]:['▪',c]);return m}
+function renderTL(){const W=Math.ceil((END+6)*PPS),h=[];
+  h.push(`<div class="trow ruler"><div class="lab">Time</div><div class="lane" data-lane="ruler" style="width:${W}px;height:22px">`);
+  const step=PPS>=40?1:PPS>=20?2:5;for(let s=0;s*PPS<W;s+=step)h.push(`<div class="tick" style="left:${s*PPS}px"><span>${s}s</span></div>`);
+  h.push(`<div class="tick" style="left:${END*PPS}px;border-color:#e0603a"><span style="color:#e0603a">end</span></div></div></div>`);
+  for(let fi=0;fi<2;fi++){const F=FT[fi],D=D_(fi),c=COL[fi];
+    h.push(`<div class="trow fhead"><div class="lab"><span class="dot" style="background:${c}"></span>${F?F.title:['RIFLEMAN','CRIMSON HAWK'][fi]+' (not loaded)'}</div><div class="lane" style="width:${W}px;height:20px"></div></div>`);
+    h.push(`<div class="trow"><div class="lab">Moves</div><div class="lane" data-lane="moves" data-f="${fi}" style="width:${W}px;height:36px">`);
+    for(const b of D.blocks){const T=clipT(fi,b.clip),len=(T||1)/b.speed,[ic,lb]=clipLabel(b.clip),s=sel&&sel.k==='blk'&&sel.id===b.id;
+      h.push(`<div class="blk${s?' sel':''}${T?'':' bad'}" data-b="${b.id}" data-f="${fi}" title="${lb}${T?'':' (this mech has no such move)'} — drag to move, drag right edge to change speed" style="left:${b.t*PPS}px;width:${Math.max(14,len*PPS)}px;background:${c}">${ic} ${lb}${b.speed!==1?' ×'+b.speed.toFixed(2):''}${b.hold?' ⏸':''}<span class="x" data-x="${b.id}">✕</span><div class="h" data-h="${b.id}"></div></div>`)}
+    for(const e of EV)if(e.to===fi)h.push(`<div class="hit" style="left:${e.t*PPS}px"></div>`);
+    h.push(`</div></div><div class="trow"><div class="lab">Walk path</div><div class="lane" data-lane="path" data-f="${fi}" style="width:${W}px;height:22px">`);
+    D.path.forEach((k,i)=>{const s=sel&&sel.k==='path'&&sel.id===k.id;h.push(`<div class="key${i?'':' start'}${s?' sel':''}" data-p="${k.id}" data-f="${fi}" title="${i?'Walk key — drag to retime':'Start position'}" style="left:${k.t*PPS}px;background:${i?c:'#888'}"></div>`)});
+    h.push(`</div></div><div class="trow"><div class="lab">Pose keys</div><div class="lane" data-lane="pose" data-f="${fi}" style="width:${W}px;height:22px">`);
+    const ts=[...new Set(Object.values(D.pose).flat().map(k=>+k.t.toFixed(4)))];
+    for(const t of ts){const s=sel&&sel.k==='pose'&&sel.f===fi&&Math.abs(sel.t-t)<1e-4;h.push(`<div class="key${s?' sel':''}" data-k="${t}" data-f="${fi}" title="Pose key at ${t.toFixed(2)}s — drag to retime" style="left:${t*PPS}px;background:#ffd24a"></div>`)}
+    h.push(`</div></div>`)}
+  h.push(`<div id="ph"></div>`);tli.innerHTML=h.join('');tli.style.width=(W+LABW)+'px';placePH()}
+function placePH(){const ph=$('#ph');if(ph){ph.style.left=(LABW+time*PPS)+'px';ph.style.height=tli.scrollHeight+'px'}}
+function dragX(e,move,done){e.preventDefault();e.stopPropagation();const x0=e.clientX;let moved=false;
+  const mm=ev=>{const dx=ev.clientX-x0;if(!moved&&Math.abs(dx)<3)return;if(!moved){moved=true;begin()}move(dx/PPS,ev);live()};
+  const up=ev=>{removeEventListener('pointermove',mm);removeEventListener('pointerup',up);if(moved)end();done&&done(moved,ev)};
+  addEventListener('pointermove',mm);addEventListener('pointerup',up)}
+const snapT=(t,ev)=>Math.max(0,ev&&ev.altKey?snapF(t):Math.round(t*10)/10);
+function live(){normalize();rebuild();renderTL();updatePaths()}
+tli.addEventListener('pointerdown',e=>{const el=e.target,fi=+el.dataset.f;
+  if(el.dataset.x){edit(()=>{const D=D_(fi);D.blocks=D.blocks.filter(b=>b.id!==el.dataset.x)});sel=null;renderRight();return}
+  if(el.dataset.h){const b=D_(fi).blocks.find(b=>b.id===el.dataset.h),T=clipT(fi,b.clip)||1,l0=T/b.speed;sel={k:'blk',f:fi,id:b.id};
+    dragX(e,(d,ev)=>{b.speed=+clamp(T/Math.max(.2,snapT(l0+d,ev)),.2,4).toFixed(3)});renderRight();return}
+  if(el.dataset.b!==undefined){const b=D_(fi).blocks.find(b=>b.id===el.dataset.b),t0=b.t;selF=fi;sel={k:'blk',f:fi,id:b.id};
+    dragX(e,(d,ev)=>{b.t=snapT(t0+d,ev)},m=>{if(!m){seekKeep(b.t);renderTL();renderLeft();renderRight()}});return}
+  if(el.dataset.p!==undefined){const k=D_(fi).path.find(k=>k.id===el.dataset.p),t0=k.t;selF=fi;sel={k:'path',f:fi,id:k.id};
+    dragX(e,(d,ev)=>{if(D_(fi).path[0]!==k)k.t=Math.max(.1,snapT(t0+d,ev))},m=>{if(!m){seekKeep(k.t);renderTL();renderLeft();renderRight()}});return}
+  if(el.dataset.k!==undefined){const T0=+el.dataset.k,ks=Object.values(D_(fi).pose).flat().filter(k=>Math.abs(k.t-T0)<1e-4);selF=fi;sel={k:'pose',f:fi,t:T0};
+    dragX(e,(d,ev)=>{const nt=snapT(T0+d,ev);for(const k of ks)k.t=nt;sel.t=nt},m=>{if(!m){seekKeep(T0);renderTL();renderLeft();renderRight()}});return}
+  if(el.classList.contains('lane')||el.classList.contains('tick')||el.parentElement?.classList.contains('tick')){
+    const r=tli.getBoundingClientRect(),go=ev=>{seekKeep(snapF((ev.clientX-r.left-LABW)/PPS));placePH()};pause();go(e);
+    if(el.dataset.f!==undefined&&selF!==fi){selF=fi;renderLeft();renderRight()}
+    const mm=ev=>go(ev),up=()=>{removeEventListener('pointermove',mm);removeEventListener('pointerup',up)};addEventListener('pointermove',mm);addEventListener('pointerup',up)}});
+function seekKeep(t){pause();seek(t)}
+tls.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2)}},{passive:false});
+function zoom(f){PPS=clamp(PPS*f,8,240);renderTL()}
+
+/* ============================ side panels ================================== */
+function renderLeft(){const h=['<h3>Fighters</h3>'];
+  for(let fi=0;fi<2;fi++){const F=FT[fi],D=D_(fi);
+    h.push(`<div class="card${selF===fi?' sel':''}" data-sf="${fi}"><div class="nm"><span class="dot" style="background:${COL[fi]}"></span>${F?F.title:['RIFLEMAN','CRIMSON HAWK'][fi]}<span style="margin-left:auto;font-weight:400;color:var(--mut);font-size:11px">${fi+1}</span></div>
+      ${F?`<div class="row2">Faces <select data-face="${fi}"><option value="opponent"${D.face==='opponent'?' selected':''}>the opponent</option><option value="path"${D.face==='path'?' selected':''}>where it walks</option></select></div>`:'<div class="row2">Model not loaded — click Models</div>'}</div>`)}
+  const F=FT[selF];
+  if(F){h.push(`<h3>${F.title} moves</h3><div class="mv">`);
+    for(const c in F.clips){if(c==='Walk')continue;const[ic,lb]=clipLabel(c);h.push(`<button data-add="${c}" title="Add at playhead">${ic} ${lb}<small>${F.clips[c].T.toFixed(1)}s${ATK[c]?' · attack':''}</small></button>`)}
+    h.push(`</div><h3>Universal moves</h3><div class="mv">`);
+    for(const c of PROC_ORDER){const p=PROC[c];h.push(`<button data-add="${c}" title="Add at playhead">${p.icon} ${p.label}<small>${p.T.toFixed(1)}s${c==='Guard'?' · blocks 70%':ATK[c]?' · attack':''}</small></button>`)}
+    h.push(`</div><div class="tip"><b>Click a move</b> to drop it at the playhead. With Auto-advance on, the playhead jumps to the end of the move, so you can click the next one straight away.<br><b>Walking</b> is automatic: press <b>W</b> and click the ground.</div>`)}
+  $('#left').innerHTML=h.join('')}
+$('#left').addEventListener('click',e=>{const t=e.target.closest('[data-add],[data-sf]');if(!t||e.target.tagName==='SELECT'||e.target.tagName==='OPTION')return;
+  if(t.dataset.add)addBlock(selF,t.dataset.add);else{selF=+t.dataset.sf;if(selJ&&FT[selF]&&!FT[selF].ctrlSet.has(selJ))selJ=null;renderLeft();renderRight()}});
+$('#left').addEventListener('change',e=>{if(e.target.dataset.face!==undefined){const fi=+e.target.dataset.face;edit(()=>D_(fi).face=e.target.value)}});
+function addBlock(fi,clip){const T=clipT(fi,clip);if(!T)return;const b={id:uid(),clip,t:snapF(time),speed:1,hold:!!PROC[clip]?.hold};
+  edit(()=>D_(fi).blocks.push(b));sel={k:'blk',f:fi,id:b.id};if($('#adv').checked)seek(b.t+T);renderTL();renderRight();scrollToTime()}
+function scrollToTime(){const x=LABW+time*PPS;if(x<tls.scrollLeft+LABW+20||x>tls.scrollLeft+tls.clientWidth-40)tls.scrollLeft=x-tls.clientWidth/2}
+function curOffset(fi,j){const k=D_(fi).pose[j];return k?poseAt(k,time).slice():[0,0,0]}
+function setPoseKey(fi,j,r,t=snapF(time)){const D=D_(fi),k=D.pose[j]||(D.pose[j]=[]),ex=k.find(x=>Math.abs(x.t-t)<1e-4);r=r.map(v=>Math.round(v*10)/10);if(ex)ex.r=r;else k.push({t,r})}
+function renderRight(){const h=[],F=FT[selF];
+  if(sel&&sel.k==='blk'){const D=D_(sel.f),b=D.blocks.find(b=>b.id===sel.id);if(b){const[ic,lb]=clipLabel(b.clip),T=clipT(sel.f,b.clip);
+    h.push(`<h3>Selected move</h3><div style="font-weight:700;font-size:15px">${ic} ${lb}</div>
+      <div class="prop">Starts at <span><input type="number" id="bT" step=".1" min="0" value="${b.t.toFixed(2)}"> s</span></div>
+      <div class="prop">Speed <span><input type="range" id="bS" min=".25" max="3" step=".05" value="${b.speed}" style="width:90px;vertical-align:middle"> <b id="bSv">${b.speed.toFixed(2)}×</b></span></div>
+      <div class="prop">Length <span>${T?(T/b.speed).toFixed(2)+' s':'—'}</span></div>
+      <div class="prop"><label><input type="checkbox" id="bH"${b.hold?' checked':''}> Hold the last pose afterwards</label></div>
+      ${ATK[b.clip]?`<div class="tip" style="margin-top:2px">Attack: ${ATK[b.clip].kind}, ${ATK[b.clip].dmg} dmg per hit, ${ATK[b.clip].range} m range. Red ticks on the opponent's track show where it lands.</div>`:''}
+      <div class="btns"><button id="bGo">Go to start</button><button id="bDup">Duplicate</button><button id="bDel">🗑 Delete</button></div>`)}}
+  h.push('<h3>Pose editor</h3>');
+  if(!F)h.push('<div class="tip">Load a model to pose it.</div>');
+  else{h.push(`<div class="tip" style="margin:0 0 6px">Click a body part in the 3D view (in ✋ Pose mode), or pick a joint:</div>`);
+    for(const g of GROUPS){const js=F.controls.filter(j=>groupOf(j)===g);if(!js.length)continue;
+      h.push(`<div class="grp">${g}</div><div class="joints">${js.map(j=>`<button data-j="${j}" class="${selJ===j?'on':''}">${niceName(j).replace(/^(Left|Right) /,'')}</button>`).join('')}</div>`)}
+    if(selJ&&F.ctrlSet.has(selJ)){const hasK=!!(D_(selF).pose[selJ]||[]).find(k=>Math.abs(k.t-snapF(time))<1e-4);
+      h.push(`<h3>${niceName(selJ)}</h3><div class="kstate" id="kst">${hasK?'<b>◆ key here</b>':'◇ no key here: moving a slider adds one'}</div>`);
+      for(const[i,ax]of[[0,'Pitch'],[1,'Yaw'],[2,'Roll']])h.push(`<div class="sl"><span>${ax}</span><input type="range" min="-180" max="180" step="1" data-ax="${i}"><input type="number" step="1" data-axn="${i}"></div>`);
+      h.push(`<div class="btns"><button id="pKey" title="K">◆ Key</button><button id="pDelK">Delete key</button><button id="pZero">Zero</button><button id="pMir" title="Copy this joint to the other side, mirrored">Mirror ⇄</button><button id="pClr">Clear joint</button></div>`)}
+    h.push(`<div class="btns" style="margin-top:10px"><button id="pCopy">Copy pose</button><button id="pPaste"${clipboard?'':' disabled'}>Paste pose</button><button id="pMirAll">Mirror whole pose</button></div>
+      <div class="tip">Poses are <b>offsets</b> that layer on top of moves and walking, so you can push a punch further or lean into a shot. Keys ease in and out automatically.</div>`)}
+  $('#right').innerHTML=h.join('');syncPoseUI(true);attachGizmo()}
+$('#right').addEventListener('click',e=>{const t=e.target,F=FT[selF];if(t.dataset.j){selJ=t.dataset.j;setMode('pose');renderRight();return}
+  const b=sel&&sel.k==='blk'?D_(sel.f).blocks.find(x=>x.id===sel.id):null;
+  if(t.id==='bGo'&&b){seekKeep(b.t)}else if(t.id==='bDel'&&b){edit(()=>{D_(sel.f).blocks=D_(sel.f).blocks.filter(x=>x!==b)});sel=null;renderRight()}
+  else if(t.id==='bDup'&&b){const n={...b,id:uid(),t:b.t+clipT(sel.f,b.clip)/b.speed};edit(()=>D_(sel.f).blocks.push(n));sel={k:'blk',f:sel.f,id:n.id};renderTL();renderRight()}
+  else if(t.id==='pKey')keyJoint();
+  else if(t.id==='pDelK'&&selJ){edit(()=>{const k=D_(selF).pose[selJ];if(k)D_(selF).pose[selJ]=k.filter(x=>Math.abs(x.t-snapF(time))>1e-4)})}
+  else if(t.id==='pZero'&&selJ)edit(()=>setPoseKey(selF,selJ,[0,0,0]));
+  else if(t.id==='pClr'&&selJ)edit(()=>delete D_(selF).pose[selJ]);
+  else if(t.id==='pMir'&&selJ){const m=mirrorName(selJ);if(m&&F.ctrlSet.has(m)){const r=curOffset(selF,selJ);edit(()=>setPoseKey(selF,m,[r[0],-r[1],-r[2]]))}}
+  else if(t.id==='pCopy'){clipboard={};for(const j in D_(selF).pose)clipboard[j]=curOffset(selF,j);renderRight()}
+  else if(t.id==='pPaste'&&clipboard)edit(()=>{for(const j in clipboard)if(F.ctrlSet.has(j))setPoseKey(selF,j,clipboard[j])});
+  else if(t.id==='pMirAll'){const cur={};for(const j in D_(selF).pose)cur[j]=curOffset(selF,j);edit(()=>{for(const j in cur){const m=mirrorName(j);
+    if(m&&F.ctrlSet.has(m))setPoseKey(selF,m,[cur[j][0],-cur[j][1],-cur[j][2]]);else if(!m)setPoseKey(selF,j,[cur[j][0],-cur[j][1],-cur[j][2]])}})}});
+$('#right').addEventListener('pointerdown',e=>{if(e.target.dataset.ax!==undefined||e.target.id==='bS')begin()});
+$('#right').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.ax!==undefined||t.dataset.axn!==undefined){if(!selJ)return;const i=+(t.dataset.ax??t.dataset.axn),r=curOffset(selF,selJ);r[i]=+t.value;begin();setPoseKey(selF,selJ,r);live();syncPoseUI(true)}
+  else if(t.id==='bS'){const b=D_(sel.f).blocks.find(x=>x.id===sel.id);b.speed=+t.value;$('#bSv').textContent=b.speed.toFixed(2)+'×';begin();live()}});
+$('#right').addEventListener('change',e=>{const t=e.target,b=sel&&sel.k==='blk'?D_(sel.f).blocks.find(x=>x.id===sel.id):null;
+  if(t.dataset.ax!==undefined||t.dataset.axn!==undefined||t.id==='bS'){end();t.blur()}
+  else if(t.id==='bT'&&b)edit(()=>b.t=Math.max(0,+t.value));else if(t.id==='bH'&&b)edit(()=>b.hold=t.checked)});
+const mirrorName=j=>/_L$/.test(j)?j.replace(/_L$/,'_R'):/_R$/.test(j)?j.replace(/_R$/,'_L'):null;
+function keyJoint(){if(!selJ||!FT[selF])return;edit(()=>setPoseKey(selF,selJ,curOffset(selF,selJ)))}
+let lastSync='';
+function syncPoseUI(force){if(!selJ||!FT[selF])return;const r=curOffset(selF,selJ),s=r.join(',')+snapF(time);if(!force&&s===lastSync)return;lastSync=s;
+  for(const el of document.querySelectorAll('[data-ax],[data-axn]')){if(document.activeElement===el&&!force)continue;el.value=Math.round(r[+(el.dataset.ax??el.dataset.axn)])}
+  const k=$('#kst');if(k){const hasK=!!(D_(selF).pose[selJ]||[]).find(x=>Math.abs(x.t-snapF(time))<1e-4);k.innerHTML=hasK?'<b>◆ key here</b>':'◇ no key here: moving a slider adds one'}}
+function attachGizmo(){const F=FT[selF];if(mode==='pose'&&F&&selJ&&F.ctrlSet.has(selJ))tc.attach(F.n[selJ]);else tc.detach()}
+tc.addEventListener('objectChange',()=>{const F=FT[selF];if(!F||!selJ)return;const n=F.n[selJ],off=F.baseQ.get(selJ).clone().invert().multiply(n.quaternion);
+  _e.setFromQuaternion(off,'XYZ');setPoseKey(selF,selJ,[_e.x/DEG,_e.y/DEG,_e.z/DEG]);syncPoseUI(true)});
+function refresh(){if(!P)return;normalize();rebuild();renderTL();renderLeft();renderRight();updatePaths();$('#len').value=P.length||0;
+  $('#bUndo').disabled=!UNDO.length;$('#bRedo').disabled=!REDO.length}
+
+/* ============================ viewport input =============================== */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),gplane=new THREE.Plane(Y,0);
+function setRay(e){const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera)}
+function pickMech(){const hits=ray.intersectObjects(FT.filter(Boolean).map(F=>F.box),true).filter(h=>h.object.isMesh&&!FXMAT.test(h.object.material.name)&&h.object.visible);
+  if(!hits.length)return null;const o=hits[0].object,fi=FT.findIndex(F=>F&&F.box.getObjectById(o.id));let n=o;while(n&&!FT[fi].ctrlSet.has(n.name))n=n.parent;return{fi,j:n?n.name:null}}
+let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==2)return;down={x:e.clientX,y:e.clientY,b:e.button};
+  if(mode==='walk'&&e.button===0){setRay(e);const h=ray.intersectObjects(pathObjs.filter(o=>o.userData.key),false)[0];
+    if(h){const{fi,key}=h.object.userData;orbit.enabled=false;pause();let moved=false;const p=new V3();
+      const mm=ev=>{setRay(ev);if(!ray.ray.intersectPlane(gplane,p))return;if(!moved){moved=true;begin()}const pl=pullAt(fi,key.t);key.x=clamp(p.x-pl[0],-150,150);key.z=clamp(p.z-pl[1],-150,150);live()};
+      const up=()=>{removeEventListener('pointermove',mm);removeEventListener('pointerup',up);orbit.enabled=true;if(moved)end();down=null};
+      addEventListener('pointermove',mm);addEventListener('pointerup',up);selF=fi;sel={k:'path',f:fi,id:key.id};renderTL();renderLeft()}}});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5||tc.dragging||tc.axis){down=null;return}const b=down.b;down=null;setRay(e);
+  if(b===2&&mode==='walk'){const h=ray.intersectObjects(pathObjs.filter(o=>o.userData.key),false)[0];if(h){const{fi,key}=h.object.userData;if(D_(fi).path[0]!==key)edit(()=>D_(fi).path=D_(fi).path.filter(k=>k!==key))}return}
+  if(b!==0)return;const m=pickMech();
+  if(m){if(m.fi!==selF){selF=m.fi;renderLeft()}if(mode==='pose'&&m.j){selJ=m.j}renderRight();return}
+  if(mode==='walk'){const p=new V3();if(ray.ray.intersectPlane(gplane,p))walkTo(selF,p)}else{selJ=null;renderRight()}});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+function walkTo(fi,p){const F=FT[fi];if(!F)return;const D=D_(fi),t0=snapF(time),cur=basePos(fi,t0),pl=pullAt(fi,t0),tx=clamp(p.x-pl[0],-150,150),tz=clamp(p.z-pl[1],-150,150);
+  const dist=Math.hypot(tx-cur[0],tz-cur[1]);if(dist<.5)return;const t1=snapF(t0+Math.max(.4,dist/(F.walkSpeed*(D.walk=+$('#walkMul').value))));
+  edit(()=>{D.path=D.path.filter((k,i)=>!i||k.t<t0-1e-4||k.t>t1+1e-4);if(t0>0)D.path.push({id:uid(),t:t0,x:cur[0],z:cur[1]});D.path.push({id:uid(),t:t1,x:tx,z:tz})});
+  if($('#adv').checked)seek(t1);scrollToTime()}
+function setMode(m){mode=m;$('#mPose').classList.toggle('on',m==='pose');$('#mWalk').classList.toggle('on',m==='walk');$('#wspd').style.display=m==='walk'?'':'none';attachGizmo()}
+$('#mPose').onclick=()=>setMode('pose');$('#mWalk').onclick=()=>setMode('walk');
+$('#walkMul').oninput=e=>$('#walkMulV').textContent=(+e.target.value).toFixed(1)+'×';
+$('#camF').onclick=()=>{fightCam=!fightCam;$('#camF').classList.toggle('on',fightCam)};
+const hints={pose:'✋ Pose: click a body part, then drag the rings · scroll = zoom · right-drag = pan',walk:'👣 Walk to: click the ground to walk the selected mech there · drag dots to reshape the route · right-click a dot to delete it'};
+
+/* ============================ top bar ====================================== */
+$('#bPlay').onclick=togglePlay;$('#bStart').onclick=()=>{seekKeep(0);tls.scrollLeft=0};
+$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
+$('#bNew').onclick=()=>{if(confirm('Start a new, empty fight? (Unsaved changes are lost — use Save first if needed.)'))setProject(emptyProject())};
+$('#bDemo').onclick=()=>{if(confirm('Load the demo fight? This replaces the current timeline.'))setProject(demoProject())};
+$('#bSave').onclick=()=>download(new Blob([JSON.stringify(P,null,1)],{type:'application/json'}),'mech_fight.json');
+$('#bOpen').onclick=()=>$('#fJson').click();
+$('#fJson').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const p=JSON.parse(await f.text());if(!p.fighters||p.fighters.length!==2)throw 0;setProject(p)}catch(_){alert('That file is not a Mech Fight Animator project.')}};
+$('#bModels').onclick=()=>{renderSlots();$('#loader').classList.remove('hide')};
+$('#bHelp').onclick=()=>$('#help').classList.remove('hide');$('#helpX').onclick=()=>$('#help').classList.add('hide');
+$('#zIn').onclick=()=>zoom(1.25);$('#zOut').onclick=()=>zoom(.8);
+$('#len').onchange=e=>edit(()=>P.length=Math.max(0,+e.target.value||0));
+$('#pick').onclick=()=>$('#fGlb').click();$('#fGlb').onchange=e=>{loadFiles([...e.target.files]);e.target.value=''};
+const drop=$('#drop');for(const ev of['dragenter','dragover'])drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')});
+for(const ev of['dragleave','drop'])drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')});
+drop.addEventListener('drop',e=>loadFiles([...e.dataTransfer.files]));
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)loadFiles([...e.dataTransfer.files])});
+$('#ldGo').onclick=()=>{$('#loader').classList.add('hide');startProject()};
+$('#bRec').onclick=()=>{if(recorder){recorder.stop();return}const s=renderer.domElement.captureStream(30),mt=['video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+  recorder=new MediaRecorder(s,{mimeType:mt,videoBitsPerSecond:10e6});const ch=[];recorder.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  recorder.onstop=()=>{download(new Blob(ch,{type:'video/webm'}),'mech_fight.webm');recorder=null;$('#bRec').textContent='⏺ Record video';$('#bRec').classList.remove('on');pause()};
+  seek(0);recorder.start();$('#bRec').textContent='⏹ Stop recording';$('#bRec').classList.add('on');play()};
+$('#bGlb').onclick=exportGLB;
+async function exportGLB(){const live=FT.filter(Boolean);if(!live.length)return;pause();const root=new THREE.Group();root.name='MechFight';const tag=new Map(),names=new Map(),tracks=[];
+  live.forEach(F=>{const pre=F.name+'_';F.box.name=pre+'Root';F.tp.name=pre+'Tilt';F.to.name=pre+'TiltOffset';root.add(F.box);
+    F.box.traverse(o=>{names.set(o,o.name);if(!o.isMesh&&o!==F.box&&o!==F.tp&&o!==F.to)o.name=pre+(o.name||'n'+o.id);tag.set(o,[[],[],[]])})});
+  const n=Math.ceil(END*FPS)+1,times=Array.from({length:n},(_,i)=>i/FPS);
+  for(const t of times){evalAll(t);for(const[o,a]of tag){a[0].push(...o.position.toArray());a[1].push(...o.quaternion.toArray());a[2].push(...o.scale.toArray())}}
+  const varies=(arr,w)=>{for(let i=w;i<arr.length;i++)if(Math.abs(arr[i]-arr[i%w])>1e-5)return true;return false};
+  for(const[o,a]of tag){if(o.isMesh)continue;if(varies(a[0],3))tracks.push(new THREE.VectorKeyframeTrack(o.name+'.position',times,a[0]));
+    if(varies(a[1],4))tracks.push(new THREE.QuaternionKeyframeTrack(o.name+'.quaternion',times,a[1]));if(varies(a[2],3))tracks.push(new THREE.VectorKeyframeTrack(o.name+'.scale',times,a[2]))}
+  try{const buf=await new GLTFExporter().parseAsync(root,{binary:true,animations:[new THREE.AnimationClip('Fight',END,tracks)]});download(new Blob([buf],{type:'model/gltf-binary'}),'mech_fight.glb')}
+  finally{for(const[o,nm]of names)o.name=nm;for(const F of live)scene.add(F.box);evalAll(time)}}
+
+/* ============================ keyboard ===================================== */
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!=='range'&&document.activeElement.type!=='checkbox')return;
+  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if(mod&&k==='y'){e.preventDefault();redo();return}if(mod&&k==='s'){e.preventDefault();$('#bSave').click();return}if(mod)return;
+  if(k===' '){e.preventDefault();togglePlay()}else if(k==='home'){seekKeep(0)}else if(k==='end'){seekKeep(END)}
+  else if(k==='arrowleft'||k==='arrowright'){e.preventDefault();seekKeep(snapF(time+(k==='arrowleft'?-1:1)*(e.shiftKey?1:1/FPS)));scrollToTime()}
+  else if(k==='delete'||k==='backspace'){if(!sel)return;e.preventDefault();const s=sel;edit(()=>{const D=D_(s.f);if(s.k==='blk')D.blocks=D.blocks.filter(b=>b.id!==s.id);
+    else if(s.k==='path'){if(D.path[0].id!==s.id)D.path=D.path.filter(p=>p.id!==s.id)}else if(s.k==='pose')for(const j in D.pose)D.pose[j]=D.pose[j].filter(x=>Math.abs(x.t-s.t)>1e-4)});sel=null;renderRight()}
+  else if(k==='q')setMode('pose');else if(k==='w')setMode('walk');else if(k==='f')$('#camF').click();else if(k==='k')keyJoint();
+  else if(k==='1'||k==='2'){selF=+k-1;renderLeft();renderRight()}else if(k==='escape'){sel=null;selJ=null;renderTL();renderRight()}});
+
+/* ============================ HUD + loop =================================== */
+function renderHUD(){const h=[];for(let fi=0;fi<2;fi++){const F=FT[fi];if(!F)continue;const hp=hpAt(fi,time);
+  h.push(`<div class="hp${fi?' r':''}"><div class="n"><span style="color:${COL[fi]}">${F.title}</span><span>${hp<=0?'<span class="ko">K.O.</span>':Math.ceil(hp)}</span></div><div class="bar"><div class="fill" style="width:${hp}%;background:linear-gradient(90deg,${hp<30?'#ff3a22':COL[fi]},#ffe08a)"></div></div></div>`)}
+  const s=h.join('');if(s!==renderHUD.last){$('#hud').innerHTML=s;renderHUD.last=s}}
+const clock=new THREE.Clock(),camGoal=new V3(),tgtGoal=new V3();
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(view);
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(!P){renderer.render(scene,camera);return}
+  let fxdt=0;if(playing){const rate=+$('#rate').value,nt=time+dt*rate;
+    if(nt>=END){if(recorder){time=END;evalAll(time);recorder.stop()}else if($('#loop').checked){seek(0)}else{time=END;pause()}}else{const pt=time;time=nt;evalAll(time);fxStep(pt,time,dt*rate);fxdt=dt*rate}}
+  if(!playing||fxdt===0)evalAll(time);fxUpdate(fxdt);
+  const live=FT.filter(Boolean);if(live.length){const mid=new V3();live.forEach(F=>mid.add(F.box.position));mid.divideScalar(live.length);
+    sun.position.copy(mid).add(new V3(24,38,18));sun.target.position.copy(mid);
+    if(fightCam&&live.length===2){const a=live[0].box.position,b=live[1].box.position,dx=b.x-a.x,dz=b.z-a.z,sep=Math.hypot(dx,dz)||1;let px=-dz/sep,pz=dx/sep;
+      if(px*(camera.position.x-mid.x)+pz*(camera.position.z-mid.z)<0){px=-px;pz=-pz}const dist=Math.max(28,sep*.8+20);
+      camGoal.set(mid.x+px*dist,dist*.36+4,mid.z+pz*dist);tgtGoal.set(mid.x,6,mid.z);const k=1-Math.exp(-dt*3);camera.position.lerp(camGoal,k);orbit.target.lerp(tgtGoal,k)}
+    const F=FT[selF];if(F){selRing.visible=true;selRing.position.set(F.box.position.x,.04,F.box.position.z);selRing.material.color.set(COL[selF])}else selRing.visible=false}
+  for(const o of pathObjs)o.visible=!playing||mode==='walk';
+  orbit.update();const sh=rv(1).multiplyScalar(.15*Math.min(1,shake));shake*=Math.exp(-dt*4);camera.position.add(sh);renderer.render(scene,camera);camera.position.sub(sh);
+  $('#time').textContent=time.toFixed(2)+' s';placePH();if(playing&&$('#ph'))scrollToTime();renderHUD();syncPoseUI(false);$('#hint').textContent=hints[mode]});
+
+/* ============================ boot ========================================= */
+function startProject(){if(P){refresh();return}let p=null;try{p=JSON.parse(localStorage.getItem('mechAnimator.v1'))}catch(e){}
+  setProject(p&&p.fighters&&p.fighters.length===2?p:demoProject());if(!localStorage.getItem('mechAnimator.seenHelp')){$('#help').classList.remove('hide');localStorage.setItem('mechAnimator.seenHelp','1')}}
+(async()=>{const urls=[['rifleman.glb'],['crimson_hawk.glb']];
+  await Promise.allSettled(urls.map(async([u])=>install(prepFighter(await gltfLoader.loadAsync(u)))));renderSlots();
+  if(FT[0]&&FT[1])startProject();else $('#loader').classList.remove('hide');window.__ready=true})();
+window.__api={get P(){return P},get FT(){return FT},seek:t=>{seek(t)},play,pause,evalAll,addBlock,walkTo:(fi,x,z)=>walkTo(fi,new V3(x,0,z)),setMode,step:(t,n=1)=>{for(let i=0;i<n;i++){const pt=time;time+=t/n;evalAll(time);fxStep(pt,time,t/n);fxUpdate(t/n)}},
+  view:(x,y,z,tx,ty,tz)=>{camera.position.set(x,y,z);orbit.target.set(tx,ty,tz);orbit.update()},sel:(fi,j)=>{selF=fi;selJ=j;renderLeft();renderRight()},exportGLB,get EV(){return EV},get time(){return time}};
+</script>
+</body>
+</html>
