@@ -9,6 +9,10 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
 #app{display:grid;grid-template:46px 1fr 268px/240px 1fr 284px;height:100vh}
+#left{grid-column:1;grid-row:2}#view{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#app.tlmin{grid-template-rows:46px 1fr 36px}#app.tlmin #tls,#app.tlmin .tlx{display:none}
+#app.focus{grid-template-columns:0 1fr 0}#app.focus #left,#app.focus #right{display:none}
+#tlTog{font-weight:700;min-width:30px}
 #top{grid-column:1/4;display:flex;align-items:center;gap:6px;padding:0 10px;background:#0d0f12;border-bottom:1px solid var(--line);user-select:none}
 #top .logo{font-weight:800;letter-spacing:.14em;color:#f0c2a6;margin-right:10px;white-space:nowrap}
 #top .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
@@ -106,6 +110,7 @@ h3:first-child{margin-top:2px}
     <button id="bModels" title="Load or replace mech .glb models">Models</button>
     <button id="bRec" title="Record the whole fight to a .webm video">⏺ Record video</button>
     <button id="bGlb" title="Export both mechs with the fight baked into one animation clip">Export GLB</button>
+    <button id="bFocus" title="Hide the side panels for a full view (H)">⛶ Full view</button>
     <button id="bHelp" title="How to use">?</button>
   </header>
   <aside id="left"></aside>
@@ -121,10 +126,11 @@ h3:first-child{margin-top:2px}
   <aside id="right"></aside>
   <section id="tl">
     <div id="tlbar">
-      <b style="color:var(--txt)">TIMELINE</b>
-      <label title="After adding a move or walk, jump the playhead to its end so you can chain the next one"><input type="checkbox" id="adv" checked> Auto-advance</label>
-      <span>Zoom</span><button id="zOut">−</button><button id="zIn">+</button>
-      <span>Length</span><input type="number" id="len" min="0" step="1" title="0 = automatic"> <span>s (0 = auto)</span>
+      <button id="tlTog" title="Minimize / restore the timeline (T)">▾</button><b style="color:var(--txt)">TIMELINE</b>
+      <span id="tlTime" style="display:none;color:#fff;font-family:ui-monospace,monospace"></span>
+      <label class="tlx" title="After adding a move or walk, jump the playhead to its end so you can chain the next one"><input type="checkbox" id="adv" checked> Auto-advance</label>
+      <span class="tlx">Zoom</span><button class="tlx" id="zOut">−</button><button class="tlx" id="zIn">+</button>
+      <span class="tlx">Length</span><input class="tlx" type="number" id="len" min="0" step="1" title="0 = automatic"> <span class="tlx">s (0 = auto)</span>
       <span class="grow" style="flex:1"></span>
       <span>Drag blocks to retime · drag a block's right edge to change speed · <kbd style="background:#2a2f37;padding:0 4px;border-radius:3px">Del</kbd> removes selection</span>
     </div>
@@ -146,12 +152,13 @@ h3:first-child{margin-top:2px}
   <ol>
     <li><b>Pick a fighter</b> (left panel, or press <kbd>1</kbd>/<kbd>2</kbd>).</li>
     <li><b>Click a move</b> (Machine Guns, Laser, Blade Combo, Jump…). It drops onto that fighter's timeline at the playhead, and the playhead jumps to its end, so you can click move after move to build a combo.</li>
+    <li><b>Actions</b> are single weapon events (one shot, one grenade, a flame burst, blades out/in). Use them to time each shot exactly.</li>
     <li><b>Walk</b>: press <kbd>W</kbd> and click the ground. The mech walks there from the current time, and its legs animate automatically. Drag the dots on the ground to adjust the route.</li>
     <li><b>Reactions are yours to place.</b> Add Hit React, Heavy Hit or Knockdown on the other fighter wherever you want an impact. The weapons aim at the opponent, and the Grapple Hook reels them in.</li>
     <li><b>Pose anything</b>: press <kbd>Q</kbd>, click a body part and drag the colored rings (or use the sliders on the right). A pose key is set at the playhead automatically. Poses layer on top of the moves.</li>
     <li>Press <kbd>Space</kbd> to watch. When you're done, <b>Record video</b> or <b>Export GLB</b> (both mechs, with the whole fight baked into one clip).</li>
   </ol>
-  <b>Shortcuts</b>: <kbd>Space</kbd> play · <kbd>Home</kbd> start · <kbd>←</kbd><kbd>→</kbd> step frame (<kbd>Shift</kbd> = 1 s) · <kbd>Del</kbd> delete · <kbd>Ctrl Z</kbd>/<kbd>Ctrl ⇧ Z</kbd> undo/redo · <kbd>K</kbd> key selected joint · <kbd>F</kbd> fight cam · <kbd>Esc</kbd> deselect · <kbd>Alt</kbd> while dragging = no snapping
+  <b>Shortcuts</b>: <kbd>Space</kbd> play · <kbd>Home</kbd> start · <kbd>←</kbd><kbd>→</kbd> step frame (<kbd>Shift</kbd> = 1 s) · <kbd>Del</kbd> delete · <kbd>Ctrl Z</kbd>/<kbd>Ctrl ⇧ Z</kbd> undo/redo · <kbd>K</kbd> key selected joint · <kbd>T</kbd> minimize timeline · <kbd>H</kbd> full view · <kbd>F</kbd> fight cam · <kbd>Esc</kbd> deselect · <kbd>Alt</kbd> while dragging = no snapping
   <div style="text-align:right;margin-top:14px"><button id="helpX">Got it</button></div>
 </div></div>
 <input type="file" id="fGlb" accept=".glb" multiple hidden><input type="file" id="fJson" accept=".json" hidden>
@@ -207,6 +214,27 @@ const PROC={
   Destroyed:{T:3.2,icon:'☠️',label:'Collapse',hold:1,ev:[[.2,'boom'],[1.1,'boom'],[2.1,'thud']],f(t,A){const d=sm(.2,1,t),f=sm(1,2.1,t);A.d(1.4*d*(1-f*.6));A.r('TorsoTwist',.45*d-.3*f,.25*d);A.arm(.25*d-.9*f,.15*d+.3*f);A.r('Pelvis',.2*d);if(f>.02){A.fr('L');A.fr('R')}for(const S of'LR'){A.r('Hip_'+S,-.5*f);A.r('Knee_'+S,.8*f)}A.t(-1.4*f,-1.1)}},
 };
 const PROC_ORDER=['HitReact','HeavyHit','Guard','Crouch','Jump','Stomp','Taunt','Knockdown','Destroyed'];
+// actions: short single weapon events (one shot, one burst...). Absolute targets blend over whatever is playing, so they combine with walks and moves.
+function gunShot(t,A,S,shots,T){const k=trap(t,0,.3,T-.35,T),sg=S==='L'?1:-1;A.ab('Arm_'+S,[-1.5,0,0],k);let r=0,spin=0;
+  for(const s of shots){if(t>=s&&t<s+.08)A.s('MuzzleFlash_'+S,[1.1,1.25,1.1]);if(t>=s)r+=Math.exp(-(t-s)/.06);spin+=sm(s-.06,s+.12,t)}
+  A.r('Arm_'+S,-.035*Math.min(1,r));A.r('Barrels_'+S,0,sg*1.2*spin)}
+const ACT={
+  ShotL:{T:1.1,icon:'•',label:'Single Shot (L)',needs:'MuzzleFlash_L',aim:1,f(t,A){gunShot(t,A,'L',[.42],1.1)}},
+  ShotR:{T:1.1,icon:'•',label:'Single Shot (R)',needs:'MuzzleFlash_R',aim:1,f(t,A){gunShot(t,A,'R',[.42],1.1)}},
+  ShotBoth:{T:1.1,icon:'••',label:'Double Shot',needs:'MuzzleFlash_L',aim:1,f(t,A){gunShot(t,A,'L',[.42],1.1);gunShot(t,A,'R',[.42],1.1)}},
+  Burst:{T:1.7,icon:'⁂',label:'Short Burst',needs:'MuzzleFlash_L',aim:1,f(t,A){gunShot(t,A,'L',[.4,.64,.88],1.7);gunShot(t,A,'R',[.52,.76,1],1.7)}},
+  GrenadeShot:{T:1.5,icon:'💣',label:'Single Grenade',needs:'GLFlash_L',f(t,A){const k=trap(t,0,.35,1,1.5),s=.45;A.ab('Arm_L',[-.9,0,0],k);A.ab('Elbow_L',[-.93,0,0],k);
+    if(t>=s&&t<s+.08)A.s('GLFlash_L',[1.1,1.3,1.1]);const r=t>=s&&t-s<.6?Math.exp(-(t-s)/.07):0;A.r('Arm_L',-.05*r);A.r('Elbow_L',-.14*r);A.r('Drum_L',0,Math.PI/3*sm(s+.08,s+.25,t))}},
+  FlameBurst:{T:2.2,icon:'🔥',label:'Flame Burst',needs:'FlameJet_R',f(t,A){const k=trap(t,0,.4,1.7,2.2);A.ab('Arm_R',[-.33,0,0],k);A.ab('Elbow_R',[-.57,0,0],k);
+    if(t>.2&&t<2)A.s('PilotFlame_R',.9+.2*Math.sin(t*53));if(t>.55&&t<1.6){const j=Math.min(1,(t-.55)/.12,(1.6-t)/.12)*(.95+.1*Math.sin(t*71));A.s('FlameJet_R',[j,j*(.95+.1*Math.sin(t*37)),j])}}},
+  LaserPulse:{T:3.4,icon:'✴️',label:'Laser Pulse',needs:'LaserBeam',f(t,A){A.ab('LaserMount',[1.95,0,0],trap(t,0,.7,2.4,3.4));const c=trap(t,.6,1,1.05,1.15);if(c>.01)A.s('LaserCharge',c);
+    if(t>1.05&&t<1.75){const w=Math.min(1,(t-1.05)/.06,(1.75-t)/.1);A.s('LaserBeam',[w,Math.max(.001,66*Math.min(1,(t-1.05)/.06)),w])}}},
+  BladesOut:{T:.5,icon:'🗡️',label:'Blades Out',hold:1,needs:'BladeMount_L',f(t,A){A.p('BladeMount_L',[0,-.75*sm(0,.5,t),0])}},
+  BladesIn:{T:.5,icon:'🗡️',label:'Blades In',needs:'BladeMount_L',f(t,A){A.p('BladeMount_L',[0,-.75*(1-sm(0,.5,t)),0])}},
+  SingleSlash:{T:1.4,icon:'⚔️',label:'Single Slash',needs:'BladeMount_L',f(t,A){const e=trap(t,0,.25,1.1,1.4),k=trap(t,0,.3,.9,1.4),u=sm(.3,.55,t);A.p('BladeMount_L',[0,-.75*e,0]);
+    A.ab('Arm_L',[lerp(-.95,-1.45,u),0,lerp(.75,-.4,u)],k);A.ab('Elbow_L',[-.4,0,0],k);A.r('TorsoTwist',0,k*lerp(.55,-.55,u))}},
+};
+const ACT_ORDER=Object.keys(ACT);Object.assign(PROC,ACT);
 
 /* ================================= scene =================================== */
 const view=$('#view'),renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
@@ -272,7 +300,7 @@ function prepFighter(gltf){
   F.stride=3.2*F.legLen*Math.sin(amp);F.walkSpeed=W?F.stride/W.T:4;
   F.emit=[];for(const k in VENTS)for(const nm in VENTS[k].emit)for(const o of Object.values(F.n))if(o.name===nm||o.name.startsWith(nm+'_')&&!/_Geo$/.test(o.name)&&!o.isMesh){
     const [rate,d]=VENTS[k].emit[nm],s=/_R$/.test(o.name)?-1:1;F.emit.push({clip:k,node:o,rate,dir:new V3(d[0]*s,d[1],d[2]).normalize()})}
-  F.flashes=Object.values(F.n).filter(o=>/^(MuzzleFlash|GLFlash)_/.test(o.name));
+  F.flashes=Object.values(F.n).filter(o=>/^(MuzzleFlash|GLFlash)_[LR]$/.test(o.name));
   F.box=new THREE.Group();F.tp=new THREE.Group();F.to=new THREE.Group();F.box.add(F.tp);F.tp.add(F.to);F.to.add(gltf.scene);
   return F}
 function slotFor(F){return /hawk/i.test(F.name)?1:/rifle/i.test(F.name)?0:(FT[0]?1:0)}
@@ -321,7 +349,8 @@ function applyClip(c,lt,w){lt=clamp(lt,0,c.T);for(const b of c.binds){const v=b.
   if(b.prop==='quaternion'){_q.fromArray(v);w>=.999?o.quaternion.copy(_q):o.quaternion.slerp(_q,w)}
   else if(b.prop==='position'){_v.fromArray(v);w>=.999?o.position.copy(_v):o.position.lerp(_v,w)}
   else if(b.prop==='scale'){_v.fromArray(v);w>=.999?o.scale.copy(_v):o.scale.lerp(_v,w)}}}
-function mkAdd(F){return{F,w:1,rot:new Map(),drop:0,lift:0,tilt:0,pz:0,free:{L:0,R:0},
+function mkAdd(F){return{F,w:1,rot:new Map(),drop:0,lift:0,tilt:0,pz:0,free:{L:0,R:0},abs:[],sc:[],ps:[],
+  ab(n,e,w){const o=this.F.n[n];if(o&&w*this.w>.001)this.abs.push([o,e,Math.min(1,w*this.w)])},s(n,v){const o=this.F.n[n];if(o)this.sc.push([o,v])},p(n,off){const o=this.F.n[n];if(o)this.ps.push([o,off])},
   r(n,x=0,y=0,z=0){const o=this.F.n[n];if(!o)return;let a=this.rot.get(o);if(!a)this.rot.set(o,a=[0,0,0]);a[0]+=x*this.w;a[1]+=y*this.w;a[2]+=z*this.w},
   arm(x,zo){this.r('Arm_L',x,0,zo);this.r('Arm_R',x,0,-zo)},d(v){this.drop+=v*this.w},l(v){this.lift+=v*this.w},t(v,pz){this.tilt+=v*this.w;this.pz=pz},fr(S){if(this.w>.4)this.free[S]=1}}}
 // 2-bone leg IK in the rig's side plane: puts the ankle back on its target, foot keeps its angle
@@ -338,6 +367,9 @@ function evalFighter(fi,t){const F=FT[fi];if(!F)return;const D=D_(fi),st=tab(fi,
   for(const b of D.blocks){const T=clipT(fi,b.clip);if(!T||t<b.t)continue;const len=T/b.speed,e=b.t+len,f=Math.min(FADE,len/4);let lt,w;
     if(t<=e){lt=(t-b.t)*b.speed;w=Math.min(1,(t-b.t)/f,b.hold?1:(e-t)/f)}else if(b.hold){lt=T;w=1}else continue;
     F.active.push([b,lt,w]);if(F.clips[b.clip])applyClip(F.clips[b.clip],lt,w);else{A.w=w;PROC[b.clip].f(lt,A)}}
+  for(const[o,e,w]of A.abs)o.quaternion.slerp(_q2.setFromEuler(_e.set(e[0],e[1],e[2])),w);
+  for(const[o,v]of A.sc)Array.isArray(v)?o.scale.set(v[0],v[1],v[2]):o.scale.setScalar(v);
+  for(const[o,off]of A.ps)o.position.copy(F.rest.get(o)[0]).add(_v.set(off[0],off[1],off[2]));
   for(const[n,a]of A.rot)n.quaternion.multiply(_q.setFromEuler(_e.set(a[0],a[1],a[2])));
   for(const j of F.controls){let q=F.baseQ.get(j);if(!q)F.baseQ.set(j,q=new THREE.Quaternion());q.copy(F.n[j].quaternion)}
   for(const j in D.pose){const n=F.n[j];if(!n)continue;const r=poseAt(D.pose[j],t);n.quaternion.multiply(_q.setFromEuler(_e.set(r[0]*DEG,r[1]*DEG,r[2]*DEG)))}
@@ -346,7 +378,7 @@ function evalFighter(fi,t){const F=FT[fi];if(!F)return;const D=D_(fi),st=tab(fi,
     F.n.Pelvis.position.y-=A.drop;F.box.updateMatrixWorld(true);for(const S in lock)legIK(F,S,lock[S])}
   const chest=O&&TAB[o]?(()=>{const s=tab(o,t);return new V3(s.x,O.chestY,s.z)})():null;F.beamEnd=null;
   if(chest){F.box.updateMatrixWorld(true);
-    if(F.active.some(([b])=>b.clip==='Grapple'||b.clip==='FireMG'))for(const S of'LR'){const a=F.n['Arm_'+S];if(!a)continue;  // auto-aim guns / hook at the opponent's chest
+    if(F.active.some(([b])=>b.clip==='Grapple'||b.clip==='FireMG'||PROC[b.clip]?.aim))for(const S of'LR'){const a=F.n['Arm_'+S];if(!a)continue;  // auto-aim guns / hook at the opponent's chest
       const ang=2*Math.atan2(a.quaternion.x,a.quaternion.w),rw=clamp(-ang/1.4,0,1);if(rw<=0)continue;const p=a.getWorldPosition(_v);
       a.quaternion.multiply(_q.setFromAxisAngle(X,Math.atan2(p.y-chest.y,Math.hypot(chest.x-p.x,chest.z-p.z))*rw))}
     const g=F.active.find(([b])=>b.clip==='Grapple'&&GRAP.get(b.id));
@@ -482,6 +514,8 @@ function renderLeft(){const h=['<h3>Fighters</h3>'];
   const F=FT[selF];
   if(F){h.push(`<h3>${F.title} moves</h3><div class="mv">`);
     for(const c in F.clips){if(c==='Walk')continue;const[ic,lb]=clipLabel(c);h.push(`<button data-add="${c}" title="Add at playhead">${ic} ${lb}<small>${F.clips[c].T.toFixed(1)}s</small></button>`)}
+    const acts=ACT_ORDER.filter(c=>F.n[ACT[c].needs]);if(acts.length){h.push(`</div><h3>${F.title} actions</h3><div class="mv">`);
+      for(const c of acts){const p=ACT[c];h.push(`<button data-add="${c}" title="Single weapon action — add at playhead">${p.icon} ${p.label}<small>${p.T.toFixed(1)}s</small></button>`)}}
     h.push(`</div><h3>Universal moves</h3><div class="mv">`);
     for(const c of PROC_ORDER){const p=PROC[c];h.push(`<button data-add="${c}" title="Add at playhead">${p.icon} ${p.label}<small>${p.T.toFixed(1)}s</small></button>`)}
     h.push(`</div><div class="tip"><b>Click a move</b> to drop it at the playhead. With Auto-advance on, the playhead jumps to the end of the move, so you can click the next one straight away.<br><b>Walking</b> is automatic: press <b>W</b> and click the ground.</div>`)}
@@ -597,6 +631,12 @@ $('#bRec').onclick=()=>{if(recorder){recorder.stop();return}const s=renderer.dom
   recorder.onstop=()=>{download(new Blob(ch,{type:'video/webm'}),'mech_fight.webm');recorder=null;$('#bRec').textContent='⏺ Record video';$('#bRec').classList.remove('on');pause()};
   seek(0);recorder.start();$('#bRec').textContent='⏹ Stop recording';$('#bRec').classList.add('on');play()};
 $('#bGlb').onclick=exportGLB;
+const UI=(()=>{try{return JSON.parse(localStorage.getItem('mechAnimator.ui'))||{}}catch(e){return{}}})();
+function applyUI(){$('#app').classList.toggle('tlmin',!!UI.tlmin);$('#app').classList.toggle('focus',!!UI.focus);$('#tlTog').textContent=UI.tlmin?'▴':'▾';
+  $('#tlTime').style.display=UI.tlmin?'':'none';$('#bFocus').classList.toggle('on',!!UI.focus);$('#bFocus').textContent=UI.focus?'⛶ Show panels':'⛶ Full view';
+  try{localStorage.setItem('mechAnimator.ui',JSON.stringify(UI))}catch(e){}}
+function toggleTL(){UI.tlmin=!UI.tlmin;applyUI()}function toggleFocus(){UI.focus=!UI.focus;applyUI()}
+$('#tlTog').onclick=toggleTL;$('#bFocus').onclick=toggleFocus;applyUI();
 async function exportGLB(){const live=FT.filter(Boolean);if(!live.length)return;pause();const root=new THREE.Group();root.name='MechFight';const tag=new Map(),names=new Map(),tracks=[];
   live.forEach(F=>{const pre=F.name+'_';F.box.name=pre+'Root';F.tp.name=pre+'Tilt';F.to.name=pre+'TiltOffset';root.add(F.box);
     F.box.traverse(o=>{names.set(o,o.name);if(!o.isMesh&&o!==F.box&&o!==F.tp&&o!==F.to)o.name=pre+(o.name||'n'+o.id);tag.set(o,[[],[],[]])})});
@@ -616,6 +656,7 @@ addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeEl
   else if(k==='arrowleft'||k==='arrowright'){e.preventDefault();seekKeep(snapF(time+(k==='arrowleft'?-1:1)*(e.shiftKey?1:1/FPS)));scrollToTime()}
   else if(k==='delete'||k==='backspace'){if(!sel)return;e.preventDefault();const s=sel;edit(()=>{const D=D_(s.f);if(s.k==='blk')D.blocks=D.blocks.filter(b=>b.id!==s.id);
     else if(s.k==='path'){if(D.path[0].id!==s.id)D.path=D.path.filter(p=>p.id!==s.id)}else if(s.k==='pose')for(const j in D.pose)D.pose[j]=D.pose[j].filter(x=>Math.abs(x.t-s.t)>1e-4)});sel=null;renderRight()}
+  else if(k==='t')toggleTL();else if(k==='h')toggleFocus();
   else if(k==='q')setMode('pose');else if(k==='w')setMode('walk');else if(k==='f')$('#camF').click();else if(k==='k')keyJoint();
   else if(k==='1'||k==='2'){selF=+k-1;renderLeft();renderRight()}else if(k==='escape'){sel=null;selJ=null;renderTL();renderRight()}});
 
@@ -634,7 +675,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(!P){re
     const F=FT[selF];if(F){selRing.visible=true;selRing.position.set(F.box.position.x,.04,F.box.position.z);selRing.material.color.set(COL[selF])}else selRing.visible=false}
   for(const o of pathObjs)o.visible=!playing||mode==='walk';
   orbit.update();const sh=rv(1).multiplyScalar(.15*Math.min(1,shake));shake*=Math.exp(-dt*4);camera.position.add(sh);renderer.render(scene,camera);camera.position.sub(sh);
-  $('#time').textContent=time.toFixed(2)+' s';placePH();if(playing&&$('#ph'))scrollToTime();syncPoseUI(false);$('#hint').textContent=hints[mode]});
+  $('#time').textContent=$('#tlTime').textContent=time.toFixed(2)+' s';placePH();if(playing&&$('#ph'))scrollToTime();syncPoseUI(false);$('#hint').textContent=hints[mode]});
 
 /* ============================ boot ========================================= */
 function startProject(){if(P){refresh();return}let p=null;try{p=JSON.parse(localStorage.getItem('mechAnimator.v1'))}catch(e){}
