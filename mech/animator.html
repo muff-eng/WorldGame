@@ -42,13 +42,6 @@ h3:first-child{margin-top:2px}
 #vbar button{background:rgba(30,33,40,.9)}#vbar button.on{background:var(--acc)}
 #vbar label{background:rgba(30,33,40,.9);padding:5px 8px;border-radius:6px;font-size:12px}
 #hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(10,12,15,.8);padding:6px 12px;border-radius:20px;font-size:12px;color:#c9c5bd;pointer-events:none;white-space:nowrap}
-#hud{position:absolute;top:56px;left:50%;transform:translateX(-50%);display:flex;gap:28px;pointer-events:none;align-items:flex-start}
-.hp{width:230px}.hp .n{font-weight:800;letter-spacing:.12em;font-size:12px;display:flex;justify-content:space-between;text-shadow:0 1px 2px #000}
-.hp .bar{height:12px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);border-radius:3px;overflow:hidden;margin-top:3px}
-.hp .fill{height:100%;transition:width .12s}
-.hp.r .n{flex-direction:row-reverse}.hp.r .bar{transform:scaleX(-1)}
-.ko{color:#ff4a2a;font-weight:900}
-#pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .pop{position:absolute;font:800 16px system-ui;color:#ffd27a;text-shadow:0 2px 3px #000,0 0 6px #ff4000;transform:translate(-50%,-50%);white-space:nowrap}
 #tl{grid-column:1/4;background:#14161b;border-top:1px solid var(--line);display:flex;flex-direction:column;min-height:0;user-select:none}
 #tlbar{display:flex;align-items:center;gap:8px;padding:5px 10px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mut)}
@@ -63,7 +56,7 @@ h3:first-child{margin-top:2px}
 .tick span{position:absolute;left:3px;top:3px;font-size:10px;color:#6c727c}
 .fhead .lab{color:var(--txt);font-weight:700;background:#1d2026}
 .fhead .lane{background:#1a1d22;cursor:default}
-.blk{position:absolute;top:4px;height:28px;border-radius:5px;padding:0 6px;font-size:11px;font-weight:600;color:#111;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;cursor:grab;box-shadow:0 1px 0 rgba(255,255,255,.25) inset}
+.blk{position:absolute;top:4px;height:26px;border-radius:5px;padding:0 6px;font-size:11px;font-weight:600;color:#111;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;cursor:grab;box-shadow:0 1px 0 rgba(255,255,255,.25) inset}
 .blk.sel{outline:2px solid #fff}
 .blk.bad{background:#444!important;color:#999}
 .blk .h{position:absolute;right:0;top:0;width:8px;height:100%;cursor:ew-resize;background:rgba(0,0,0,.18)}
@@ -71,7 +64,6 @@ h3:first-child{margin-top:2px}
 .key{position:absolute;top:5px;width:11px;height:11px;margin-left:-5.5px;transform:rotate(45deg);border:1px solid rgba(0,0,0,.5);cursor:grab}
 .key.sel{outline:2px solid #fff}
 .key.start{transform:none;border-radius:2px;cursor:default}
-.hit{position:absolute;bottom:0;width:2px;height:7px;background:#ff3a22;pointer-events:none}
 #ph{position:absolute;top:0;width:2px;background:#fff;pointer-events:none;z-index:5;box-shadow:0 0 4px #fff}
 #ph::before{content:'';position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:#fff}
 .joints{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
@@ -124,8 +116,6 @@ h3:first-child{margin-top:2px}
       <label id="wspd" style="display:none">Speed <input type="range" id="walkMul" min=".5" max="2.2" step=".1" value="1" style="width:80px;vertical-align:middle"> <span id="walkMulV">1.0×</span></label>
       <button id="camF" title="Auto camera that frames both fighters (F)">🎥 Fight cam</button>
     </div>
-    <div id="hud"></div>
-    <div id="pops"></div>
     <div id="hint"></div>
   </main>
   <aside id="right"></aside>
@@ -157,7 +147,7 @@ h3:first-child{margin-top:2px}
     <li><b>Pick a fighter</b> (left panel, or press <kbd>1</kbd>/<kbd>2</kbd>).</li>
     <li><b>Click a move</b> (Machine Guns, Laser, Blade Combo, Jump…). It drops onto that fighter's timeline at the playhead, and the playhead jumps to its end, so you can click move after move to build a combo.</li>
     <li><b>Walk</b>: press <kbd>W</kbd> and click the ground. The mech walks there from the current time, and its legs animate automatically. Drag the dots on the ground to adjust the route.</li>
-    <li><b>Hits are automatic.</b> When a weapon fires at the opponent and they're in range, they flinch and lose health. A <b>Guard</b> blocks 70% of the damage. A grapple hook pulls the opponent in.</li>
+    <li><b>Reactions are yours to place.</b> Add Hit React, Heavy Hit or Knockdown on the other fighter wherever you want an impact. The weapons aim at the opponent, and the Grapple Hook reels them in.</li>
     <li><b>Pose anything</b>: press <kbd>Q</kbd>, click a body part and drag the colored rings (or use the sliders on the right). A pose key is set at the playhead automatically. Poses layer on top of the moves.</li>
     <li>Press <kbd>Space</kbd> to watch. When you're done, <b>Record video</b> or <b>Export GLB</b> (both mechs, with the whole fight baked into one clip).</li>
   </ol>
@@ -196,12 +186,8 @@ const GROUPS=['Body','Left arm','Right arm','Left leg','Right leg'];
 const SKIP=/Flash|Beam|Charge|Jet|Pilot|Cable|Emitter|Eject|Louver|Fluke|Tip|Vent|Hook/;
 const FXMAT=/Muzzle_Flash|Flame_Jet|Laser_Core|Laser_Glow/;
 const CLIPMETA={FireMG:['🔫','Machine Guns'],Grapple:['⚓','Grapple Hook'],Aim:['🎯','Aim Guns'],Idle:['👀','Idle Scan'],Flamethrower:['🔥','Flamethrower'],GrenadeLauncher:['💣','Grenade Launcher'],BladeStrike:['⚔️','Blade Combo'],LaserCannon:['✴️','Laser Cannon'],Vent:['♨️','Joint Vent']};
-// attack rules: when (clip-local seconds) each hit happens, damage, reach, aim cone (radians)
-const ATK={FireMG:{hits:steps(.9,3.9,.15),dmg:.8,range:70,cone:.35,kind:'bullet'},Flamethrower:{hits:steps(1.1,4.25,.15),dmg:.8,range:17,cone:.5,kind:'fire'},
-  GrenadeLauncher:{hits:[.9,1.35,1.8,2.25,2.7,3.15],lob:1,dmg:6,range:60,cone:.6,kind:'blast'},BladeStrike:{hits:[.78,1.78,2.62],dmg:9,range:11.5,cone:1,kind:'slash'},
-  LaserCannon:{hits:steps(1.8,5.3,.1),dmg:.6,range:130,cone:.45,kind:'laser'},Grapple:{hits:[1.3],dmg:5,range:85,cone:.3,kind:'grapple',pull:1},
-  Stomp:{hits:[.72],dmg:4,range:13,cone:3.2,kind:'quake'}};
-const KICK={bullet:.25,fire:.15,laser:.18,blast:.9,slash:.85,grapple:.6,quake:.6};
+// aiming helpers: weapons that aim at the opponent when they are within reach / cone (radians)
+const AIM={FireMG:{range:70,cone:.35},GrenadeLauncher:{range:60,cone:.6},Grapple:{range:85,cone:.3}};
 const VENTS={Vent:{a:.85,b:5.3,emit:{Cuff:[55,[.35,.3,-1]],VentShoulder:[20,[.4,1,-.2]],VentHip:[12,[.6,-.1,-1]],VentKnee:[9,[1,.3,-.4]]}},
   FireMG:{a:4.75,b:8.5,emit:{Vent_Emitter:[70,[0,.5,-1]]}}};
 // universal moves: additive, built from the shared joint names so they work on any mech using this rig convention
@@ -218,7 +204,7 @@ const PROC={
   Taunt:{T:2.4,icon:'😤',label:'Taunt',f(t,A){const k=trap(t,0,.35,1.9,2.4);A.r('Arm_R',-2.6*k,0,-.2*k);A.r('Elbow_R',-.4*k);A.r('TorsoTwist',0,.35*Math.sin(2*Math.PI*t/1.2)*k);A.d(.3*Math.abs(Math.sin(2*Math.PI*t/.6))*k)}},
   Knockdown:{T:3.8,icon:'🤕',label:'Knockdown',ev:[[.85,'thud']],f(t,A){const f=sm(.12,.85,t)*(1-sm(2.5,3.6,t)),b=t>.85&&t<1.25?.08*Math.sin((t-.85)/.4*Math.PI):0;A.t(-1.45*f+b,-1.1);
     const l=trap(t,.6,1,2.3,3.3),a=trap(t,.05,.5,2.3,3.3);for(const S of'LR'){A.r('Hip_'+S,-.5*l);A.r('Knee_'+S,.7*l)}if(f>.02){A.fr('L');A.fr('R')}A.arm(-1.2*a,.4*a);A.d(.6*trap(t,2.6,3,3.3,3.8))}},
-  Destroyed:{T:3.2,icon:'☠️',label:'Destroyed',hold:1,ev:[[.2,'boom'],[1.1,'boom'],[2.1,'thud']],f(t,A){const d=sm(.2,1,t),f=sm(1,2.1,t);A.d(1.4*d*(1-f*.6));A.r('TorsoTwist',.45*d-.3*f,.25*d);A.arm(.25*d-.9*f,.15*d+.3*f);A.r('Pelvis',.2*d);if(f>.02){A.fr('L');A.fr('R')}for(const S of'LR'){A.r('Hip_'+S,-.5*f);A.r('Knee_'+S,.8*f)}A.t(-1.4*f,-1.1)}},
+  Destroyed:{T:3.2,icon:'☠️',label:'Collapse',hold:1,ev:[[.2,'boom'],[1.1,'boom'],[2.1,'thud']],f(t,A){const d=sm(.2,1,t),f=sm(1,2.1,t);A.d(1.4*d*(1-f*.6));A.r('TorsoTwist',.45*d-.3*f,.25*d);A.arm(.25*d-.9*f,.15*d+.3*f);A.r('Pelvis',.2*d);if(f>.02){A.fr('L');A.fr('R')}for(const S of'LR'){A.r('Hip_'+S,-.5*f);A.r('Knee_'+S,.8*f)}A.t(-1.4*f,-1.1)}},
 };
 const PROC_ORDER=['HitReact','HeavyHit','Guard','Crouch','Jump','Stomp','Taunt','Knockdown','Destroyed'];
 
@@ -241,14 +227,14 @@ tc.addEventListener('dragging-changed',e=>{orbit.enabled=!e.value;if(e.value){pa
 
 /* ============================== state ====================================== */
 const FT=[null,null];          // loaded fighters (runtime)
-let P=null,time=0,playing=false,END=10,EV=[],TAB=[null,null],PULL=[[],[]],GRAP=new Map(),PPS=48;
+let P=null,time=0,playing=false,END=10,TAB=[null,null],PULL=[[],[]],GRAP=new Map(),PPS=48;
 let selF=0,selJ=null,sel=null,mode='pose',fightCam=false,recorder=null,clipboard=null;
 const D_=fi=>P.fighters[fi];
 function emptyProject(){return{v:1,length:0,fighters:[0,1].map(fi=>({face:'opponent',walk:1,path:[{id:uid(),t:0,x:fi?18:-18,z:0}],blocks:[],pose:{}}))}}
 function demoProject(){const p=emptyProject(),B=(c,t,h)=>({id:uid(),clip:c,t,speed:1,hold:!!h});
   p.fighters[0].path.push({id:uid(),t:1.6,x:-11,z:0});
-  p.fighters[0].blocks=[B('FireMG',1.8),B('Grapple',17.8),B('Knockdown',25.6),B('Destroyed',36,1)];
-  p.fighters[1].blocks=[B('Guard',2.2),B('GrenadeLauncher',4.6),B('LaserCannon',10.6),B('BladeStrike',24.6),B('Flamethrower',29.6),B('Vent',36.6),B('Taunt',43.6)];
+  p.fighters[0].blocks=[B('FireMG',1.8),B('HeavyHit',7.3),B('HitReact',8.9),B('HitReact',13.2),B('HitReact',15),B('Grapple',17.8),B('Knockdown',25.6),B('HeavyHit',31.2),B('Destroyed',36,1)];
+  p.fighters[1].blocks=[B('Guard',2.2),B('HitReact',9.6),B('HeavyHit',19.2),B('GrenadeLauncher',4.6),B('LaserCannon',10.6),B('BladeStrike',24.6),B('Flamethrower',29.6),B('Vent',36.6),B('Taunt',43.6)];
   p.fighters[1].pose={TorsoTwist:[{t:43.6,r:[0,0,0]},{t:44.4,r:[-12,0,0]}]};return p}
 
 /* ============================ undo / persist =============================== */
@@ -311,12 +297,12 @@ function headingLive(fi,t){const o=1-fi;if(D_(fi).face==='opponent'&&FT[o]){cons
 function tab(fi,t){const T=TAB[fi],i=clamp(t*FPS,0,T.n-1),a=Math.floor(i),b=Math.min(a+1,T.n-1),f=i-a;
   return{x:lerp(T.x[a],T.x[b],f),z:lerp(T.z[a],T.z[b],f),h:T.h[a]+angDiff(T.h[b],T.h[a])*f,s:lerp(T.s[a],T.s[b],f),spd:lerp(T.spd[a],T.spd[b],f)}}
 function rebuild(){
-  END=P.length>0?P.length:Math.max(8,contentEnd()+1.5);EV=[];GRAP.clear();PULL=[[],[]];
+  END=P.length>0?P.length:Math.max(8,contentEnd()+1.5);GRAP.clear();PULL=[[],[]];
   const live=[0,1].filter(i=>FT[i]);
   // grapples first: they move the opponent, which changes every later hit test
   const gr=[];for(const fi of live)for(const b of D_(fi).blocks)if(b.clip==='Grapple'&&FT[fi].clips.Grapple)gr.push([fi,b]);gr.sort((a,b)=>a[1].t-b[1].t);
   for(const[fi,b]of gr){const o=1-fi;if(!FT[o]){GRAP.set(b.id,false);continue}const tl=b.t+1.3/b.speed,A=posAt(fi,tl),B=posAt(o,tl),dx=B[0]-A[0],dz=B[1]-A[1],dist=Math.hypot(dx,dz);
-    const ok=dist<ATK.Grapple.range&&Math.abs(angDiff(Math.atan2(dx,dz),headingLive(fi,tl)))<ATK.Grapple.cone;GRAP.set(b.id,ok);
+    const ok=dist<AIM.Grapple.range&&Math.abs(angDiff(Math.atan2(dx,dz),headingLive(fi,tl)))<AIM.Grapple.cone;GRAP.set(b.id,ok);
     if(ok&&dist>9.5){const m=(dist-9)/dist;PULL[o].push({t0:b.t+2/b.speed,t1:b.t+5/b.speed,dx:-dx*m,dz:-dz*m})}}
   const n=Math.ceil((END+3)*FPS)+1;
   for(const fi of live){const T=TAB[fi]={n,x:new Float32Array(n),z:new Float32Array(n),h:new Float32Array(n),s:new Float32Array(n),spd:new Float32Array(n)};
@@ -325,14 +311,7 @@ function rebuild(){
     for(let i=0;i<n;i++){const b=basePos(fi,i/FPS),vx=b[0]-pb[0],vz=b[1]-pb[1],ds=Math.hypot(vx,vz),sp=ds*FPS;
       if(opp)h=Math.atan2(TAB[o].x[i]-T.x[i],TAB[o].z[i]-T.z[i]);else if(sp>.3)h=Math.atan2(vx,vz);
       if(i)s+=ds*(vx*Math.sin(h)+vz*Math.cos(h)<-.2*ds?-1:1);T.h[i]=h;T.s[i]=s;T.spd[i]=sp;pb=b}}
-  for(const fi of live){const o=1-fi;if(!FT[o])continue;
-    for(const b of D_(fi).blocks){const a=ATK[b.clip];if(!a||!clipT(fi,b.clip)||(a.pull&&!GRAP.get(b.id)))continue;
-      for(const h of a.hits){const tf=b.t+h/b.speed,A=tab(fi,tf),B=tab(o,tf),dx=B.x-A.x,dz=B.z-A.z,dist=Math.hypot(dx,dz);
-        if(dist>a.range||Math.abs(angDiff(Math.atan2(dx,dz),A.h))>a.cone)continue;const te=a.lob?tf+lobT(dist):tf;
-        const guard=D_(o).blocks.some(g=>g.clip==='Guard'&&te>=g.t&&te<=g.t+PROC.Guard.T/g.speed);
-        EV.push({t:te,from:fi,to:o,dmg:a.dmg*(guard?.3:1),kind:a.kind,guard})}}}
-  EV.sort((a,b)=>a.t-b.t)}
-const hpAt=(fi,t)=>Math.max(0,100-EV.reduce((s,e)=>e.to===fi&&e.t<=t?s+e.dmg:s,0));
+}
 function poseAt(k,t){if(t<=k[0].t)return k[0].r;const l=k[k.length-1];if(t>=l.t)return l.r;
   for(let i=1;i<k.length;i++)if(t<=k[i].t){const a=k[i-1],b=k[i],u=sm(0,1,(t-a.t)/(b.t-a.t));return a.r.map((v,j)=>lerp(v,b.r[j],u))}}
 
@@ -359,8 +338,6 @@ function evalFighter(fi,t){const F=FT[fi];if(!F)return;const D=D_(fi),st=tab(fi,
   for(const b of D.blocks){const T=clipT(fi,b.clip);if(!T||t<b.t)continue;const len=T/b.speed,e=b.t+len,f=Math.min(FADE,len/4);let lt,w;
     if(t<=e){lt=(t-b.t)*b.speed;w=Math.min(1,(t-b.t)/f,b.hold?1:(e-t)/f)}else if(b.hold){lt=T;w=1}else continue;
     F.active.push([b,lt,w]);if(F.clips[b.clip])applyClip(F.clips[b.clip],lt,w);else{A.w=w;PROC[b.clip].f(lt,A)}}
-  let k=0;for(const e of EV){if(e.t>t)break;if(e.to===fi&&t-e.t<.8)k+=KICK[e.kind]*Math.exp(-(t-e.t)/.14)*(e.guard?.4:1)}
-  if(k>.001){k=Math.min(k,1.1);A.w=1;A.r('TorsoTwist',-.3*k,.1*k);A.r('Pelvis',-.06*k);A.d(.3*k)}
   for(const[n,a]of A.rot)n.quaternion.multiply(_q.setFromEuler(_e.set(a[0],a[1],a[2])));
   for(const j of F.controls){let q=F.baseQ.get(j);if(!q)F.baseQ.set(j,q=new THREE.Quaternion());q.copy(F.n[j].quaternion)}
   for(const j in D.pose){const n=F.n[j];if(!n)continue;const r=poseAt(D.pose[j],t);n.quaternion.multiply(_q.setFromEuler(_e.set(r[0]*DEG,r[1]*DEG,r[2]*DEG)))}
@@ -403,10 +380,10 @@ const gGeo=new THREE.CylinderGeometry(.16,.16,.45,10),gMat=new THREE.MeshStandar
 function chestOf(fi,t){const F=FT[fi];if(!F||!TAB[fi])return null;const s=tab(fi,t);return new V3(s.x,F.chestY,s.z)}
 function inCone(fi,t,a){const o=1-fi;if(!FT[o])return false;const A=tab(fi,t),B=tab(o,t),dx=B.x-A.x,dz=B.z-A.z;return Math.hypot(dx,dz)<a.range&&Math.abs(angDiff(Math.atan2(dx,dz),A.h))<a.cone}
 function onFlash(fi,n,t){const F=FT[fi],o=1-fi,p=n.getWorldPosition(new V3());FXL.position.copy(p);FXL.intensity=Math.max(FXL.intensity,1500);
-  if(/^MuzzleFlash/.test(n.name)){const tgt=inCone(fi,t,ATK.FireMG)?chestOf(o,t).add(rv(.8)):null;
+  if(/^MuzzleFlash/.test(n.name)){const tgt=inCone(fi,t,AIM.FireMG)?chestOf(o,t).add(rv(.8)):null;
     const d=tgt?tgt.clone().sub(p).normalize():Y.clone().negate().applyQuaternion(n.getWorldQuaternion(_q));const L=tgt?tgt.distanceTo(p):120;
     const m=new THREE.Mesh(trGeo,trMat);m.position.copy(p);m.quaternion.setFromUnitVectors(new V3(0,0,1),d);scene.add(m);tracers.push({m,d,L,go:0,hit:!!tgt})}
-  else{const A=tab(fi,t);let tp,tau;if(inCone(fi,t,ATK.GrenadeLauncher)){const B=tab(o,t);tau=lobT(Math.hypot(B.x-A.x,B.z-A.z));const C=tab(o,t+tau);tp=new V3(C.x,0,C.z).add(new V3(rnd(-1,1),0,rnd(-1,1)))}
+  else{const A=tab(fi,t);let tp,tau;if(inCone(fi,t,AIM.GrenadeLauncher)){const B=tab(o,t);tau=lobT(Math.hypot(B.x-A.x,B.z-A.z));const C=tab(o,t+tau);tp=new V3(C.x,0,C.z).add(new V3(rnd(-1,1),0,rnd(-1,1)))}
     else{tau=1.6;tp=new V3(A.x+Math.sin(A.h)*34,0,A.z+Math.cos(A.h)*34)}
     const v=tp.clone().sub(p).divideScalar(tau);v.y+=4.9*tau;const m=new THREE.Mesh(gGeo,gMat);m.position.copy(p);m.castShadow=true;scene.add(m);grenades.push({m,v,age:0,tau,tp});
     for(let i=0;i<6;i++)smoke(p.clone(),v.clone().normalize().multiplyScalar(rnd(2,5)).add(rv(1)),rnd(1,1.6),.6,rnd(2.5,3.5),.3,0x8a847c,0xa09a92)}}
@@ -425,11 +402,7 @@ function fxStep(t0,t1,dt){
       for(const[lt,kind]of pr.ev||[]){const te=b.t+lt/b.speed;if(te>t0&&te<=t1){const p=new V3(F.box.position.x,0,F.box.position.z);
         if(kind==='boom')boom(chestOf(fi,t1)||p,1.2);else if(kind==='quake')dust(p,16);else dust(p,10)}}
       if(b.clip==='Destroyed'&&t1>b.t+1.1/b.speed&&Math.random()<dt*14){const c=F.n.TorsoTwist.getWorldPosition(new V3());smoke(c.add(rv(1)),new V3(rnd(-1,1),rnd(3,5),rnd(-1,1)),rnd(3,5),2,rnd(8,12),.45,0x1c1a18,0x3a3632);if(Math.random()<.3)fire(c.clone(),new V3(0,4,0),.6,1,3,.6)}}}
-  for(const e of EV)if(e.t>t0&&e.t<=t1){const c=chestOf(e.to,e.t);if(!c)continue;c.add(rv(1.2));
-    sparks(c,e.kind==='blast'||e.kind==='slash'?24:5,e.kind==='laser'?0xff6040:e.kind==='slash'?0xcfe6ff:0xffc070);if(e.kind==='slash'){shake=Math.min(1.4,shake+.5)}
-    if(e.dmg>=3)popup(c,(e.guard?'🛡 ':'')+'-'+Math.round(e.dmg),true);else{POP[e.to].a+=e.dmg;POP[e.to].g=e.guard}}
-  for(let fi=0;fi<2;fi++){const q=POP[fi];if(q.a>0&&(t1-q.t>.45||q.a>=4)){const c=chestOf(fi,t1);if(c)popup(c.add(rv(.8)),(q.g?'🛡 ':'')+'-'+(q.a<1?q.a.toFixed(1):Math.round(q.a)),false);q.a=0;q.t=t1}}}
-const POP=[{a:0,t:0},{a:0,t:0}];
+}
 function fxUpdate(dt){
   for(let i=tracers.length-1;i>=0;i--){const r=tracers[i];r.go+=330*dt;r.m.position.addScaledVector(r.d,330*dt);if(r.go>=r.L){if(r.hit)sparks(r.m.position,2);scene.remove(r.m);tracers.splice(i,1)}}
   for(let i=grenades.length-1;i>=0;i--){const g=grenades[i];g.age+=dt;g.v.y-=9.8*dt;g.m.position.addScaledVector(g.v,dt);g.m.quaternion.setFromUnitVectors(Y,g.v.clone().normalize());
@@ -439,11 +412,9 @@ function fxUpdate(dt){
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.age+=dt;if(p.age>p.life){scene.remove(p.s);pool.push(p.s);parts.splice(i,1);continue}
     const k=p.age/p.life;p.v.multiplyScalar(Math.exp(-p.drag*dt));p.v.y+=p.g*dt;p.s.position.addScaledVector(p.v,dt);if(p.s.position.y<.2){p.s.position.y=.2;p.v.y=Math.abs(p.v.y)*.2}
     p.s.scale.setScalar(p.s0+(p.s1-p.s0)*Math.sqrt(k));if(p.c1)p.s.material.color.lerpColors(p.c0,p.c1,Math.min(1,k*1.6));p.s.material.opacity=p.op*Math.min(1,p.age/.06)*(1-k)**1.3}
-  for(const el of [...$('#pops').children]){el._a=(el._a||0)+dt;el._y-=28*dt;el.style.top=el._y+'px';el.style.opacity=1-el._a;if(el._a>1)el.remove()}}
+}
 function clearFX(){for(const p of parts){scene.remove(p.s);pool.push(p.s)}parts.length=0;for(const a of[tracers,grenades])for(const r of a.splice(0))scene.remove(r.m);
-  for(const r of rings.splice(0)){scene.remove(r.m);r.m.material.dispose()}$('#pops').innerHTML='';for(const q of POP){q.a=0;q.t=-1};for(const F of FT)if(F)F.prevSc.clear();shake=0}
-function popup(p,txt,big){const v=p.clone().project(camera);if(v.z>1)return;const el=document.createElement('div');el.className='pop';el.textContent=txt;if(big)el.style.fontSize='22px';
-  el._y=(1-v.y)/2*view.clientHeight;el.style.left=(v.x+1)/2*view.clientWidth+'px';el.style.top=el._y+'px';$('#pops').appendChild(el)}
+  for(const r of rings.splice(0)){scene.remove(r.m);r.m.material.dispose()}for(const F of FT)if(F)F.prevSc.clear();shake=0}
 
 /* ============================ path visuals ================================= */
 const pathObjs=[];const dotGeo=new THREE.CylinderGeometry(.7,.7,.15,20),selRing=new THREE.Mesh(new THREE.RingGeometry(4.2,4.8,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false}));selRing.position.y=.04;scene.add(selRing);
@@ -467,10 +438,10 @@ function renderTL(){const W=Math.ceil((END+6)*PPS),h=[];
   h.push(`<div class="tick" style="left:${END*PPS}px;border-color:#e0603a"><span style="color:#e0603a">end</span></div></div></div>`);
   for(let fi=0;fi<2;fi++){const F=FT[fi],D=D_(fi),c=COL[fi];
     h.push(`<div class="trow fhead"><div class="lab"><span class="dot" style="background:${c}"></span>${F?F.title:['RIFLEMAN','CRIMSON HAWK'][fi]+' (not loaded)'}</div><div class="lane" style="width:${W}px;height:20px"></div></div>`);
-    h.push(`<div class="trow"><div class="lab">Moves</div><div class="lane" data-lane="moves" data-f="${fi}" style="width:${W}px;height:36px">`);
-    for(const b of D.blocks){const T=clipT(fi,b.clip),len=(T||1)/b.speed,[ic,lb]=clipLabel(b.clip),s=sel&&sel.k==='blk'&&sel.id===b.id;
-      h.push(`<div class="blk${s?' sel':''}${T?'':' bad'}" data-b="${b.id}" data-f="${fi}" title="${lb}${T?'':' (this mech has no such move)'} — drag to move, drag right edge to change speed" style="left:${b.t*PPS}px;width:${Math.max(14,len*PPS)}px;background:${c}">${ic} ${lb}${b.speed!==1?' ×'+b.speed.toFixed(2):''}${b.hold?' ⏸':''}<span class="x" data-x="${b.id}">✕</span><div class="h" data-h="${b.id}"></div></div>`)}
-    for(const e of EV)if(e.to===fi)h.push(`<div class="hit" style="left:${e.t*PPS}px"></div>`);
+    const rows=[],ri=D.blocks.map(b=>{const e=b.t+(clipT(fi,b.clip)||1)/b.speed;let r=rows.findIndex(x=>x<=b.t+1e-4);if(r<0)r=rows.push(0)-1;rows[r]=e;return r});
+    h.push(`<div class="trow"><div class="lab">Moves</div><div class="lane" data-lane="moves" data-f="${fi}" style="width:${W}px;height:${6+30*Math.max(1,rows.length)}px">`);
+    D.blocks.forEach((b,bi)=>{const T=clipT(fi,b.clip),len=(T||1)/b.speed,[ic,lb]=clipLabel(b.clip),s=sel&&sel.k==='blk'&&sel.id===b.id;
+      h.push(`<div class="blk${s?' sel':''}${T?'':' bad'}" data-b="${b.id}" data-f="${fi}" title="${lb}${T?'':' (this mech has no such move)'} — drag to move, drag right edge to change speed" style="top:${4+30*ri[bi]}px;left:${b.t*PPS}px;width:${Math.max(14,len*PPS)}px;background:${c}">${ic} ${lb}${b.speed!==1?' ×'+b.speed.toFixed(2):''}${b.hold?' ⏸':''}<span class="x" data-x="${b.id}">✕</span><div class="h" data-h="${b.id}"></div></div>`)});
     h.push(`</div></div><div class="trow"><div class="lab">Walk path</div><div class="lane" data-lane="path" data-f="${fi}" style="width:${W}px;height:22px">`);
     D.path.forEach((k,i)=>{const s=sel&&sel.k==='path'&&sel.id===k.id;h.push(`<div class="key${i?'':' start'}${s?' sel':''}" data-p="${k.id}" data-f="${fi}" title="${i?'Walk key — drag to retime':'Start position'}" style="left:${k.t*PPS}px;background:${i?c:'#888'}"></div>`)});
     h.push(`</div></div><div class="trow"><div class="lab">Pose keys</div><div class="lane" data-lane="pose" data-f="${fi}" style="width:${W}px;height:22px">`);
@@ -510,9 +481,9 @@ function renderLeft(){const h=['<h3>Fighters</h3>'];
       ${F?`<div class="row2">Faces <select data-face="${fi}"><option value="opponent"${D.face==='opponent'?' selected':''}>the opponent</option><option value="path"${D.face==='path'?' selected':''}>where it walks</option></select></div>`:'<div class="row2">Model not loaded — click Models</div>'}</div>`)}
   const F=FT[selF];
   if(F){h.push(`<h3>${F.title} moves</h3><div class="mv">`);
-    for(const c in F.clips){if(c==='Walk')continue;const[ic,lb]=clipLabel(c);h.push(`<button data-add="${c}" title="Add at playhead">${ic} ${lb}<small>${F.clips[c].T.toFixed(1)}s${ATK[c]?' · attack':''}</small></button>`)}
+    for(const c in F.clips){if(c==='Walk')continue;const[ic,lb]=clipLabel(c);h.push(`<button data-add="${c}" title="Add at playhead">${ic} ${lb}<small>${F.clips[c].T.toFixed(1)}s</small></button>`)}
     h.push(`</div><h3>Universal moves</h3><div class="mv">`);
-    for(const c of PROC_ORDER){const p=PROC[c];h.push(`<button data-add="${c}" title="Add at playhead">${p.icon} ${p.label}<small>${p.T.toFixed(1)}s${c==='Guard'?' · blocks 70%':ATK[c]?' · attack':''}</small></button>`)}
+    for(const c of PROC_ORDER){const p=PROC[c];h.push(`<button data-add="${c}" title="Add at playhead">${p.icon} ${p.label}<small>${p.T.toFixed(1)}s</small></button>`)}
     h.push(`</div><div class="tip"><b>Click a move</b> to drop it at the playhead. With Auto-advance on, the playhead jumps to the end of the move, so you can click the next one straight away.<br><b>Walking</b> is automatic: press <b>W</b> and click the ground.</div>`)}
   $('#left').innerHTML=h.join('')}
 $('#left').addEventListener('click',e=>{const t=e.target.closest('[data-add],[data-sf]');if(!t||e.target.tagName==='SELECT'||e.target.tagName==='OPTION')return;
@@ -530,7 +501,6 @@ function renderRight(){const h=[],F=FT[selF];
       <div class="prop">Speed <span><input type="range" id="bS" min=".25" max="3" step=".05" value="${b.speed}" style="width:90px;vertical-align:middle"> <b id="bSv">${b.speed.toFixed(2)}×</b></span></div>
       <div class="prop">Length <span>${T?(T/b.speed).toFixed(2)+' s':'—'}</span></div>
       <div class="prop"><label><input type="checkbox" id="bH"${b.hold?' checked':''}> Hold the last pose afterwards</label></div>
-      ${ATK[b.clip]?`<div class="tip" style="margin-top:2px">Attack: ${ATK[b.clip].kind}, ${ATK[b.clip].dmg} dmg per hit, ${ATK[b.clip].range} m range. Red ticks on the opponent's track show where it lands.</div>`:''}
       <div class="btns"><button id="bGo">Go to start</button><button id="bDup">Duplicate</button><button id="bDel">🗑 Delete</button></div>`)}}
   h.push('<h3>Pose editor</h3>');
   if(!F)h.push('<div class="tip">Load a model to pose it.</div>');
@@ -649,10 +619,7 @@ addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeEl
   else if(k==='q')setMode('pose');else if(k==='w')setMode('walk');else if(k==='f')$('#camF').click();else if(k==='k')keyJoint();
   else if(k==='1'||k==='2'){selF=+k-1;renderLeft();renderRight()}else if(k==='escape'){sel=null;selJ=null;renderTL();renderRight()}});
 
-/* ============================ HUD + loop =================================== */
-function renderHUD(){const h=[];for(let fi=0;fi<2;fi++){const F=FT[fi];if(!F)continue;const hp=hpAt(fi,time);
-  h.push(`<div class="hp${fi?' r':''}"><div class="n"><span style="color:${COL[fi]}">${F.title}</span><span>${hp<=0?'<span class="ko">K.O.</span>':Math.ceil(hp)}</span></div><div class="bar"><div class="fill" style="width:${hp}%;background:linear-gradient(90deg,${hp<30?'#ff3a22':COL[fi]},#ffe08a)"></div></div></div>`)}
-  const s=h.join('');if(s!==renderHUD.last){$('#hud').innerHTML=s;renderHUD.last=s}}
+/* ============================ render loop =================================== */
 const clock=new THREE.Clock(),camGoal=new V3(),tgtGoal=new V3();
 function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(view);
 renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(!P){renderer.render(scene,camera);return}
@@ -667,7 +634,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(!P){re
     const F=FT[selF];if(F){selRing.visible=true;selRing.position.set(F.box.position.x,.04,F.box.position.z);selRing.material.color.set(COL[selF])}else selRing.visible=false}
   for(const o of pathObjs)o.visible=!playing||mode==='walk';
   orbit.update();const sh=rv(1).multiplyScalar(.15*Math.min(1,shake));shake*=Math.exp(-dt*4);camera.position.add(sh);renderer.render(scene,camera);camera.position.sub(sh);
-  $('#time').textContent=time.toFixed(2)+' s';placePH();if(playing&&$('#ph'))scrollToTime();renderHUD();syncPoseUI(false);$('#hint').textContent=hints[mode]});
+  $('#time').textContent=time.toFixed(2)+' s';placePH();if(playing&&$('#ph'))scrollToTime();syncPoseUI(false);$('#hint').textContent=hints[mode]});
 
 /* ============================ boot ========================================= */
 function startProject(){if(P){refresh();return}let p=null;try{p=JSON.parse(localStorage.getItem('mechAnimator.v1'))}catch(e){}
@@ -676,7 +643,7 @@ function startProject(){if(P){refresh();return}let p=null;try{p=JSON.parse(local
   await Promise.allSettled(urls.map(async([u])=>install(prepFighter(await gltfLoader.loadAsync(u)))));renderSlots();
   if(FT[0]&&FT[1])startProject();else $('#loader').classList.remove('hide');window.__ready=true})();
 window.__api={get P(){return P},get FT(){return FT},seek:t=>{seek(t)},play,pause,evalAll,addBlock,walkTo:(fi,x,z)=>walkTo(fi,new V3(x,0,z)),setMode,step:(t,n=1)=>{for(let i=0;i<n;i++){const pt=time;time+=t/n;evalAll(time);fxStep(pt,time,t/n);fxUpdate(t/n)}},
-  view:(x,y,z,tx,ty,tz)=>{camera.position.set(x,y,z);orbit.target.set(tx,ty,tz);orbit.update()},sel:(fi,j)=>{selF=fi;selJ=j;renderLeft();renderRight()},exportGLB,get EV(){return EV},get time(){return time}};
+  view:(x,y,z,tx,ty,tz)=>{camera.position.set(x,y,z);orbit.target.set(tx,ty,tz);orbit.update()},sel:(fi,j)=>{selF=fi;selJ=j;renderLeft();renderRight()},exportGLB,get time(){return time}};
 </script>
 </body>
 </html>
