@@ -456,7 +456,9 @@ function updatePaths(){for(const o of pathObjs.splice(0))scene.remove(o);
     for(const k of D_(fi).path){const pl=pullAt(fi,k.t),m=new THREE.Mesh(dotGeo,new THREE.MeshBasicMaterial({color:COL[fi]}));m.position.set(k.x+pl[0],.1,k.z+pl[1]);m.userData={fi,key:k};scene.add(m);pathObjs.push(m)}}}
 
 /* ============================ playback ===================================== */
-function seek(t){time=clamp(t,0,600);clearFX()}
+function seek(t){time=clamp(t,0,600);clearFX();
+  // prime the flash detector with the pose at the new time, so landing mid-flash after a jump/loop never spawns a stray shot
+  if(P&&FT.every((F,i)=>!F||TAB[i])){evalAll(time);for(const F of FT)if(F)for(const n of F.flashes)F.prevSc.set(n,n.scale.x)}}
 function play(){if(!FT[0]&&!FT[1])return;if(time>=END-1e-3)seek(0);playing=true;$('#bPlay').textContent='⏸'}
 function pause(){playing=false;$('#bPlay').textContent='▶'}
 const togglePlay=()=>playing?pause():play();
